@@ -8,7 +8,7 @@
     <PackageReference Include="Azure.Storage.Queues" Version="12.28.2" />
 	<PackageReference Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
-    <PackageReference Include="Serilog" Version="4.4.1" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
   </ItemGroup>
   <ItemGroup>
     <!-- lets the integration tests call the internal query methods and reach the database directly -->
