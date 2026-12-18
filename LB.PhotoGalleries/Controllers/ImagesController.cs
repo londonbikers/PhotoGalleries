@@ -39,7 +39,6 @@ public class ImagesController : Controller
         ViewData.Model = image;
         ViewData["gallery"] = await Server.Instance.Galleries.GetGalleryAsync(image.GalleryCategoryId, galleryId);
         ViewData["category"] = Server.Instance.Categories.Categories.Single(c => c.Id == image.GalleryCategoryId);
-        ViewData["mapsKey"] = _configuration["Google:MapsApiKey"];
 
         if (User.Identity is { IsAuthenticated: true })
             ViewData["user"] = await Server.Instance.Users.GetUserAsync(Helpers.GetUserId(User));
