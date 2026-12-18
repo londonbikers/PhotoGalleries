@@ -121,4 +121,24 @@ public class HelpersTests
         // test builds come from the same git checkout as the site, so the SDK stamps both with a commit
         Assert.Matches("^[0-9a-f]{40}$", Helpers.DeployedCommit);
     }
+
+    [Fact]
+    public void GetUserPictureUrl_ReturnsTheClaim()
+    {
+        var user = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]
+        {
+            new System.Security.Claims.Claim(Helpers.PictureClaimType, "https://example.com/u/1.jpg")
+        }, "test"));
+        Assert.Equal("https://example.com/u/1.jpg", Helpers.GetUserPictureUrl(user));
+    }
+
+    [Fact]
+    public void GetUserPictureUrl_ReturnsNullWithoutAPicture()
+    {
+        var noClaim = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity());
+        var blank = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[] { new System.Security.Claims.Claim(Helpers.PictureClaimType, " ") }));
+        Assert.Null(Helpers.GetUserPictureUrl(noClaim));
+        Assert.Null(Helpers.GetUserPictureUrl(blank));
+        Assert.Null(Helpers.GetUserPictureUrl(null));
+    }
 }

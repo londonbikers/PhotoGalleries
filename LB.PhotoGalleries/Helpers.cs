@@ -27,6 +27,30 @@ public class Helpers
     }
 
     /// <summary>
+    /// The claim we add to the sign-in cookie holding the URL of our hosted copy of the user's picture,
+    /// so the header can show it without a database read on every page.
+    /// </summary>
+    public const string PictureClaimType = "urn:londonbikers:picture";
+
+    /// <summary>
+    /// The URL of the signed-in user's hosted picture, or null if they don't have one
+    /// (or signed in before the claim was added, in which case it appears at their next sign-in).
+    /// </summary>
+    public static string GetUserPictureUrl(ClaimsPrincipal user)
+    {
+        var url = user?.FindFirstValue(PictureClaimType);
+        return string.IsNullOrWhiteSpace(url) ? null : url;
+    }
+
+    /// <summary>
+    /// The signed-in user's display name, from the name claim.
+    /// </summary>
+    public static string GetUserName(ClaimsPrincipal user)
+    {
+        return user?.FindFirstValue("name");
+    }
+
+    /// <summary>
     /// Returns a new unique identifier for an object.
     /// </summary>
     public static string CreateNewId()
