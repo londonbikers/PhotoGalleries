@@ -105,14 +105,13 @@
 
         @if (!string.IsNullOrEmpty(Model.Credit))
         {
-            <div>
-                <small>
-                    @if (!Model.Credit.Contains('©'))
-                    {
-                        <text>Credit: </text>
-                    }
-                    @Helpers.SanitiseHtml(Model.Credit)
-                </small>
+            <div class="photo-credit text-muted">
+                <i class="bi bi-camera" aria-hidden="true"></i>
+                @if (!Model.Credit.Contains('©'))
+                {
+                    <span class="sr-only">Credit:</span>
+                }
+                <span>@Helpers.SanitiseHtml(Model.Credit)</span>
             </div>
         }
 
