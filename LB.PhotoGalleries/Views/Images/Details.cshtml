@@ -8,11 +8,13 @@
     var gallery = (Gallery)ViewData["gallery"];
     var category = (Category)ViewData["category"];
     var imageUser = (User)ViewData["user"];
-    var settingsToShow = !string.IsNullOrEmpty(Model.Metadata.Aperture) || !string.IsNullOrEmpty(Model.Metadata.ExposureTime) || Model.Metadata.Iso.HasValue;
-    var cameraToShow = !string.IsNullOrEmpty(Model.Metadata.CameraModel) || !string.IsNullOrEmpty(Model.Metadata.LensMake) || !string.IsNullOrEmpty(Model.Metadata.LensModel);
-    var locationToShow = Model.Metadata.LocationLatitude.HasValue && Model.Metadata.LocationLongitude.HasValue;
-    var mapsKey = (string)ViewData["mapsKey"];
-    var cameraInfo = Helpers.GetCameraName(Model);
+    var photoSettings = PhotoSettings.GetSettings(Model.Metadata);
+    var cameraName = PhotoSettings.FormatCameraName(Model.Metadata?.CameraMake, Model.Metadata?.CameraModel);
+    var lensName = PhotoSettings.FormatLens(Model.Metadata?.LensMake, Model.Metadata?.LensModel);
+    var takenDate = PhotoSettings.FormatTakenDate(Model.Metadata?.TakenDate);
+    var originalSize = PhotoSettings.FormatDimensions(Model.Metadata?.Width, Model.Metadata?.Height);
+    var locationToShow = Model.Metadata?.LocationLatitude.HasValue == true && Model.Metadata.LocationLongitude.HasValue;
+    var cameraToShow = cameraName != null || lensName != null;
     var previousImage = (Image)ViewData["previousImage"];
     var nextImage = (Image)ViewData["nextImage"];
     var photoLeftColClass = previousImage != null ? "class=\"col pointer\"" : "class=\"col\"";
@@ -117,69 +119,48 @@
 
     </div>
 
-    @if (settingsToShow || cameraToShow)
+    @* the camera settings, when the photo has them. only shown with camera or shooting settings, not just a size or date *@
+    @if (photoSettings.Count > 0 || cameraToShow)
     {
-        <div class="settings-box mt-3">
-
-            <div class="row">
-                @if (settingsToShow)
-                {
-                    <div class="col">
-                        <b>Settings</b>
-                        <br />
-
-                        <div class="text-uppercase mt-2 mb-2">
-
-                            @if (!string.IsNullOrEmpty(Model.Metadata.Aperture))
-                            {
-                                <div class="setting-box">@Model.Metadata.Aperture</div>
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.Metadata.ExposureTime))
-                            {
-                                <div class="setting-box">@Model.Metadata.ExposureTime</div>
-                            }
-
-                            @if (Model.Metadata.Iso.HasValue)
-                            {
-                                <div class="setting-box">iso @Model.Metadata.Iso</div>
-                            }
-
-                        </div>
-
-                        <a href="javascript:void(0);" data-toggle="modal" data-target="#metadataModal">show more info</a>
-
+        <section class="info-box photo-settings mt-3" aria-label="Camera settings">
+            @if (cameraToShow || takenDate != null)
+            {
+                <div class="photo-settings-camera">
+                    <i class="bi bi-camera" aria-hidden="true"></i>
+                    <div>
+                        @if (cameraName != null)
+                        {
+                            <div class="photo-settings-camera-name">@cameraName</div>
+                        }
+                        @if (lensName != null)
+                        {
+                            <div class="photo-settings-detail">@lensName</div>
+                        }
+                        @if (takenDate != null)
+                        {
+                            <div class="photo-settings-detail"><span class="sr-only">Taken </span>@takenDate</div>
+                        }
+                        @if (originalSize != null)
+                        {
+                            <div class="photo-settings-detail"><span class="sr-only">Original size </span>@originalSize</div>
+                        }
+                        @if (locationToShow)
+                        {
+                            <a class="photo-settings-detail" href="https://www.google.com/maps/search/?api=1&query=@Model.Metadata.LocationLatitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),@Model.Metadata.LocationLongitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)" target="_blank" rel="noopener">View on map</a>
+                        }
                     </div>
-                }
-
-                @if (cameraToShow)
-                {
-                    <div class="col">
-                        <b>Camera</b>
-                        <div class="mt-2">
-
-                            @if (!string.IsNullOrEmpty(cameraInfo))
-                            {
-                                @cameraInfo
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.Metadata.LensMake) || !string.IsNullOrEmpty(Model.Metadata.LensModel))
-                            {
-                                <br />
-                                @Model.Metadata.LensMake
-
-                                if (!string.IsNullOrEmpty(Model.Metadata.LensModel))
-                                {
-                                    <text> @Model.Metadata.LensModel</text>
-                                }
-                            }
-                        </div>
-
-                    </div>
-                }
-            </div>
-
-        </div>
+                </div>
+            }
+            @if (photoSettings.Count > 0)
+            {
+                <dl class="photo-settings-grid">
+                    @foreach (var setting in photoSettings)
+                    {
+                        <div><dt>@setting.Label</dt><dd>@setting.Value</dd></div>
+                    }
+                </dl>
+            }
+        </section>
     }
 
     <div class="mt-3 pb-2">
@@ -259,63 +240,6 @@
         </div>
     </div>
 
-</div>
-
-<div class="modal fade" id="metadataModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Photo Details</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <dl class="row">
-                    @if (Model.Metadata.TakenDate.HasValue)
-                    {
-                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Metadata.TakenDate)</dt>
-                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Metadata.TakenDate)</dd>
-                    }
-                    @if (Model.Metadata.Width.HasValue && Model.Metadata.Height.HasValue)
-                    {
-                        <dt class="col-sm-4">Original Dimensions</dt>
-                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Metadata.Width) x @Html.DisplayFor(model => model.Metadata.Height)</dd>
-                    }
-                    @if (!string.IsNullOrEmpty(Model.Metadata.ExposureBias))
-                    {
-                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Metadata.ExposureBias)</dt>
-                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Metadata.ExposureBias)</dd>
-                    }
-                    @if (!string.IsNullOrEmpty(Model.Metadata.MeteringMode))
-                    {
-                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Metadata.MeteringMode)</dt>
-                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Metadata.MeteringMode)</dd>
-                    }
-                    @if (!string.IsNullOrEmpty(Model.Metadata.Flash))
-                    {
-                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Metadata.Flash)</dt>
-                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Metadata.Flash)</dd>
-                    }
-                    @if (!string.IsNullOrEmpty(Model.Metadata.FocalLength))
-                    {
-                        <dt class="col-sm-4">@Html.DisplayNameFor(model => model.Metadata.FocalLength)</dt>
-                        <dd class="col-sm-9">@Html.DisplayFor(model => model.Metadata.FocalLength)</dd>
-                    }
-                </dl>
-
-                @if (locationToShow)
-                {
-                    <b>Location</b><br />
-                    <a href="https://www.google.com/maps/search/?api=1&query=@Model.Metadata.LocationLatitude.Value,@Model.Metadata.LocationLongitude.Value" target="_blank" title="View location"><img class="rounded image-border" src="https://maps.googleapis.com/maps/api/staticmap?&zoom=13&size=250x150&maptype=roadmap&markers=size:tiny|@Model.Metadata.LocationLatitude.Value,@Model.Metadata.LocationLongitude.Value&key=@mapsKey" /></a>
-                }
-
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
 </div>
 
 @section Scripts
