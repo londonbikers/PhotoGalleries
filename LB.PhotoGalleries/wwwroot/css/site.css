@@ -150,6 +150,12 @@ header .nav-link {
         margin-right: .3rem;
     }
 
+/* the credit links to more photos by the same photographer: it keeps the muted colour and underlines on hover */
+.photo-credit-link,
+.photo-credit-link:hover {
+    color: inherit;
+}
+
 .section-heading {
     font-size: 1.25rem;
     font-weight: 600;

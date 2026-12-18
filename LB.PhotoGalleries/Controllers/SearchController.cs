@@ -15,16 +15,30 @@ namespace LB.PhotoGalleries.Controllers;
 
 public class SearchController : Controller
 {
-    public async Task<IActionResult> Index(string q, int p = 1, SearchResultsType t = SearchResultsType.All, string s = "", string r = "")
+    /// <param name="q">The term to search for.</param>
+    /// <param name="credit">Instead of a search term, finds just the photos with this credit, ignoring case, e.g. from the credit link on a photo page.</param>
+    public async Task<IActionResult> Index(string q, int p = 1, SearchResultsType t = SearchResultsType.All, string s = "", string r = "", string credit = null)
     {
-        if (string.IsNullOrEmpty(q))
+        var isCreditSearch = !string.IsNullOrEmpty(credit);
+        if (string.IsNullOrEmpty(q) && !isCreditSearch)
             return RedirectToAction("Index", "Home");
 
         // search categories
         // search gallery names/description
-        // search image names/description/tags/credits
-        q = q.Trim();
-        ViewData["query"] = q;
+        // search image names/description/tags
+        // or for a credit search, just images with that credit
+        if (isCreditSearch)
+        {
+            t = SearchResultsType.Images;
+            ViewData["credit"] = credit;
+            ViewData["query"] = credit;
+        }
+        else
+        {
+            q = q.Trim();
+            ViewData["query"] = q;
+        }
+
         const int pageSize = 21;
         const int maxResults = 500;
 
@@ -56,7 +70,9 @@ public class SearchController : Controller
             else if (t == SearchResultsType.Images)
             {
                 // search for just images
-                imagePagedResultSet = await Server.Instance.Images.SearchForImagesAsync(q, p, pageSize, maxResults, includeInactiveGalleries: true, querySortBy, queryRange);
+                imagePagedResultSet = isCreditSearch
+                    ? await Server.Instance.Images.SearchForImagesByCreditAsync(credit, p, pageSize, maxResults, querySortBy, queryRange)
+                    : await Server.Instance.Images.SearchForImagesAsync(q, p, pageSize, maxResults, includeInactiveGalleries: true, querySortBy, queryRange);
             }
             else
             {
@@ -88,6 +104,7 @@ public class SearchController : Controller
             PageSize = pageSize,
             CurrentPage = p,
             SearchTerm = q,
+            Credit = credit,
             MaximumResults = maxResults,
             SearchResultsType = t,
             QuerySortBy = querySortBy,
