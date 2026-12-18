@@ -1,14 +1,72 @@
 ﻿@using System.Linq
 @using LB.PhotoGalleries.Application
-@using Newtonsoft.Json
+@model HomeIndexModel
 @{
     ViewData["Title"] = "Home";
-    var featuredGalleries = (PagedResultSet<Gallery>)ViewData["FeaturedGalleries"];
-    var latestGalleries = (List<Gallery>)ViewData["LatestGalleries"];
+    var categoryNames = Server.Instance.Categories.Categories.ToDictionary(c => c.Id, c => c.Name);
+    var today = DateTime.Now.ToString("d MMMM");
+    var onThisDayHeading = Model.OnThisDayWindowDays switch
+    {
+        0 => $"On this day · {today}",
+        <= 7 => "This week in past years",
+        _ => "Around this time in past years"
+    };
+    var onThisDaySubheading = Model.OnThisDayWindowDays == 0
+        ? $"Galleries published on {today} in past years"
+        : $"Galleries published within {Model.OnThisDayWindowDays} days of {today} in past years";
+
+    object PhotoPayload(ImageSummary i)
+    {
+        var gallery = Model.Galleries.GetValueOrDefault(i.GalleryId);
+        return new
+        {
+            i.Id,
+            i.GalleryId,
+            i.Name,
+            i.Files,
+            Views = i.Views.ToString("N0"),
+            GalleryName = gallery?.Name,
+            GalleryYear = gallery?.Created.Year,
+            CategoryName = categoryNames.GetValueOrDefault(i.GalleryCategoryId)
+        };
+    }
+
+    object GalleryPayload(Gallery g) => new
+    {
+        g.CategoryId,
+        g.Id,
+        g.Name,
+        g.ThumbnailFiles,
+        g.ImageCount,
+        g.CommentCount,
+        Year = g.Created.Year,
+        CategoryName = categoryNames.GetValueOrDefault(g.CategoryId)
+    };
+}
+
+@if (Model.HeroImages.Count > 0)
+{
+    <section class="home-hero mt-3 mb-4" id="home-hero" aria-label="A photo from the archive">
+        <!-- the image sits outside the "with" binding, which would rebuild it on each change and lose the src set by ShowAnotherHero() -->
+        <a data-bind="attr: { href: GetImageUrl(Hero().GalleryId, Hero().Id, Hero().Name) }" tabindex="-1">
+            <img class="home-hero-img" id="home-hero-img" data-bind="attr: { alt: Hero().Name }" />
+        </a>
+        <div class="home-hero-caption" data-bind="with: Hero">
+            <div class="home-hero-text">
+                <div class="home-hero-kicker">From the archive<span data-bind="if: GalleryYear"> · <span data-bind="text: GalleryYear"></span></span></div>
+                <a class="home-hero-title" data-bind="text: GalleryName, attr: { href: GetGalleryUrl(CategoryName, GalleryId, GalleryName) }"></a>
+                <div class="home-hero-meta"><span data-bind="text: Views"></span> views</div>
+            </div>
+            <div class="home-hero-actions">
+                <a class="btn btn-light" data-bind="attr: { href: GetImageUrl(GalleryId, Id, Name) }">View photo</a>
+                <button type="button" class="btn btn-outline-light" data-bind="click: $root.ShowAnotherHero, visible: $root.HeroImages.length > 1">Show me another</button>
+            </div>
+        </div>
+    </section>
 }
 
 <div class="text-center">
-    <div class="pt-3 mb-3">
+    <div class="mb-3">
         Welcome to over @(DateTime.Now.Year - 2004) years of <a href="https://londonbikers.com/" rel="noopener">londonbikers.com</a> photos.
         Here you can find tens of thousands of our community, motorcycle and racing photos from MotoGP, World Superbikes, British Superbikes and Motorcross with coveted paddock, pitlane and grid access since that we've been publishing since very start of LB.
     </div>
@@ -23,6 +81,64 @@
         </div>
     </div>
 </div>
+
+@if (Model.OnThisDay.Count > 0)
+{
+    <div class="text-center">
+        <h5>@onThisDayHeading</h5>
+        <p class="text-muted text-med-size home-subheading">@onThisDaySubheading</p>
+    </div>
+    <div class="row" data-bind="foreach: OnThisDay">
+        <div class="col-6 col-md-3">
+            <div class="card mb-4 shadow-sm">
+                <a class="home-year-badge-host" data-bind="attr: { href: GetGalleryUrl(CategoryName, Id, Name) }"><img data-bind="attr: { alt: Name, src: GetImageThumbnailUrl(ThumbnailFiles, $element) }" class="img-fluid" /><span class="home-year-badge" data-bind="text: Year"></span></a>
+                <div class="card-body-thin">
+                    <p class="card-text text-center" data-bind="text: Name"></p>
+                </div>
+                <div class="card-body-thin card-body-bottom">
+                    <div class="d-flex justify-content-between align-items-center text-med-size">
+                        <span class="text-muted" data-bind="text: CategoryName"></span>
+                        <span class="text-muted"><span data-bind="text: ImageCount"></span> Photos</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.PopularImages.Count > 0)
+{
+    <div class="text-center">
+        <h5>Most viewed photos</h5>
+        <p class="text-muted text-med-size home-subheading">A different selection from our 200 most viewed photos on every visit</p>
+    </div>
+    <div class="row home-popular mb-4" data-bind="foreach: PopularImages">
+        <div class="col-4 col-md-2">
+            <a class="home-popular-tile" data-bind="attr: { href: GetImageUrl(GalleryId, Id, Name), title: GalleryName }">
+                <img data-bind="attr: { alt: Name, src: GetSquareImageUrl(Files, $element) }" />
+                <span class="home-popular-views"><span data-bind="text: Views"></span> views</span>
+            </a>
+        </div>
+    </div>
+}
+
+@if (Model.Years.Count > 0)
+{
+    <div class="text-center">
+        <h5>Browse by year</h5>
+        <p class="text-muted text-med-size home-subheading">@Model.Years.Last().Year – @Model.Years.First().Year</p>
+    </div>
+    <div class="home-years mb-4" data-bind="foreach: Years">
+        <a class="card shadow-sm home-year" data-bind="attr: { href: '/y/' + Year }">
+            <!-- ko if: Cover -->
+            <img data-bind="attr: { alt: '', src: GetSizedImageUrl(Cover.ThumbnailFiles, 130, 86) }" />
+            <!-- /ko -->
+            <span class="home-year-label" data-bind="text: Year"></span>
+            <span class="home-year-count text-muted"><span data-bind="text: GalleryCount"></span> galler<span data-bind="text: GalleryCount === 1 ? 'y' : 'ies'"></span></span>
+        </a>
+    </div>
+}
+
 <div class="text-center">
     <h5>Featured Galleries</h5>
 </div>
@@ -58,84 +174,66 @@
     </div>
 </div>
 
-<div class="text-center">
-    <h5>Latest Galleries</h5>
-</div>
-<div class="row" data-bind="foreach: LatestGalleries">
-    <div class="col-md-4">
-        <div class="card mb-4 shadow-sm">
-            <a data-bind="attr: { href: GetGalleryUrl(CategoryName, Id, Name) }"><img data-bind="attr: { title: Name, src: GetImageThumbnailUrl(ThumbnailFiles, $element) }" class="img-fluid" /></a>
-            <div class="card-body-thin">
-                <p class="card-text text-center" data-bind="text: Name"></p>
-            </div>
-            <div class="card-body-thin card-body-bottom">
-
-                <div class="show-768px-wide">
-                    <!-- show this just for ipads -->
-                    <div class="d-flex justify-content-between align-items-center text-med-size">
-                        <span class="text-muted" data-bind="text:CategoryName"></span>
-                        <span data-bind="visible: CommentCount > 0"><i class="bi bi-chat"></i> <span data-bind="text: CommentCount"></span></span>
-                        <span class="text-muted"><i class="bi bi-images"></i> <span data-bind="text: ImageCount"></span></span>
-                    </div>
-                </div>
-
-                <div class="hide-less-than-768-wide hide-more-than-768-wide">
-                    <!-- show this for all other devices -->
-                    <div class="d-flex justify-content-between align-items-center text-med-size">
-                        <span class="text-muted" data-bind="text:CategoryName"></span>
-                        <span data-bind="visible: CommentCount > 0"><span data-bind="text: CommentCount"></span> Comment<span data-bind="visible: CommentCount > 1">s</span></span>
-                        <span class="text-muted"><span data-bind="text: ImageCount"></span> Photos</span>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="text-center text-muted text-small pb-3">
-    These are our latest galleries. For more, browse by category or search at the top
-</div>
-
 @section Scripts
 {
     <script src="~/lib/knockout/dist/knockout-3.5.1.js"></script>
 
     <script nonce="@Context.GetCspNonce()">
-        // convert the gallery server objects into a new lightweight object to aid with rendering of the gallery grid
-        // and convert to json so the Knockout script can parse it and use it.
-
-        var featured_payload = @Helpers.ToScriptJson(featuredGalleries.Results.Select(g => new
+        var hero_payload = @Helpers.ToScriptJson(Model.HeroImages.Select(PhotoPayload));
+        var popular_payload = @Helpers.ToScriptJson(Model.PopularImages.Select(PhotoPayload));
+        var on_this_day_payload = @Helpers.ToScriptJson(Model.OnThisDay.Select(GalleryPayload));
+        var featured_payload = @Helpers.ToScriptJson(Model.FeaturedGalleries.Results.Select(GalleryPayload));
+        var years_payload = @Helpers.ToScriptJson(Model.Years.Select(y => new
         {
-            g.CategoryId,
-            g.Id,
-            g.Name,
-             g.ThumbnailFiles,
-            g.ImageCount,
-            g.CommentCount,
-            CategoryName = Server.Instance.Categories.Categories.Single(c => c.Id == g.CategoryId).Name
+            y.Year,
+            y.GalleryCount,
+            Cover = y.Cover == null ? null : new { y.Cover.ThumbnailFiles }
         }));
 
-        var latest_payload = @Helpers.ToScriptJson(latestGalleries.Select(g => new
-                      {
-                          g.CategoryId,
-                          g.Id,
-                          g.Name,
-                          g.ThumbnailFiles,
-                          g.ImageCount,
-                          g.CommentCount,
-                          CategoryName = Server.Instance.Categories.Categories.Single(c => c.Id == g.CategoryId).Name
-                      }));
+        // tiles in the most viewed grid are square, as wide as their column
+        function GetSquareImageUrl(files, element) {
+            const width = $(element).parent().innerWidth();
+            return GetSizedImageUrl(files, width, width);
+        }
 
-        // the view model that knockout uses to bind data to the html
+        function GetHeroImageUrl(image) {
+            const hero = $("#home-hero");
+            return GetSizedImageUrl(image.Files, hero.innerWidth(), hero.innerHeight());
+        }
+
         function ViewModel() {
-            // parse the images from a json blob
-            this.FeaturedGalleries = ko.observableArray(featured_payload);
-            this.LatestGalleries = ko.observableArray(latest_payload);
+            const self = this;
+            self.HeroImages = hero_payload;
+            self.HeroIndex = ko.observable(0);
+            self.Hero = ko.pureComputed(() => self.HeroImages[self.HeroIndex()]);
+            self.PopularImages = popular_payload;
+            self.OnThisDay = on_this_day_payload;
+            self.Years = years_payload;
+            self.FeaturedGalleries = featured_payload;
+
+            // load the next photo before fading over to it, so the hero never shows a half-loaded image
+            self.ShowAnotherHero = function () {
+                const nextIndex = (self.HeroIndex() + 1) % self.HeroImages.length;
+                const url = GetHeroImageUrl(self.HeroImages[nextIndex]);
+                const img = $("#home-hero-img");
+                const preload = new Image();
+                preload.onload = function () {
+                    img.addClass("is-fading");
+                    setTimeout(function () {
+                        img.attr("src", url);
+                        self.HeroIndex(nextIndex);
+                        img.removeClass("is-fading");
+                    }, 250);
+                };
+                preload.src = url;
+            };
         }
 
         $(document).ready(function() {
-            ko.applyBindings(new ViewModel());
+            const viewModel = new ViewModel();
+            ko.applyBindings(viewModel);
+            if (viewModel.HeroImages.length > 0)
+                $("#home-hero-img").attr("src", GetHeroImageUrl(viewModel.HeroImages[0]));
         });
     </script>
 }

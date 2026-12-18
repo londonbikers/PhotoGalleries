@@ -1,4 +1,5 @@
 ﻿using LB.PhotoGalleries.Application;
+using LB.PhotoGalleries.Application.Servers;
 using LB.PhotoGalleries.Models;
 using LB.PhotoGalleries.Shared;
 using Microsoft.AspNetCore.Authentication;
@@ -19,14 +20,31 @@ public class HomeController : Controller
 {
     public async Task<IActionResult> Index()
     {
+        var galleries = await Server.Instance.Homepage.GetActiveGalleriesAsync();
+        var popularImages = await Server.Instance.Homepage.GetPopularImagesAsync();
+        var random = Random.Shared;
+
+        var model = new HomeIndexModel
+        {
+            // the hero is the first thing people see, so only use the most viewed of the landscape photos
+            HeroImages = HomepageServer.PickRandom(popularImages.Where(i => i.IsLandscape).Take(60), 20, random),
+            OnThisDay = HomepageServer.GetOnThisDay(galleries, DateTime.Now, 4, out var windowDays),
+            OnThisDayWindowDays = windowDays,
+            Years = HomepageServer.GetYears(galleries)
+        };
+
+        // don't repeat the photo in the hero in the grid below it
+        var heroImageId = model.HeroImages.FirstOrDefault()?.Id;
+        model.PopularImages = HomepageServer.PickRandom(popularImages.Where(i => i.Id != heroImageId), 12, random);
+
+        var photoGalleryIds = model.HeroImages.Concat(model.PopularImages).Select(i => i.GalleryId).ToHashSet();
+        model.Galleries = galleries.Where(g => photoGalleryIds.Contains(g.Id)).ToDictionary(g => g.Id);
+
         var racingCategory = Server.Instance.Categories.Categories.SingleOrDefault(c => c.Name.Equals("racing", StringComparison.CurrentCultureIgnoreCase));
         if (racingCategory != null)
-            ViewData["FeaturedGalleries"] = await Server.Instance.Galleries.GetGalleriesAsync(racingCategory, 1, 3, 3);
-        else
-            ViewData["FeaturedGalleries"] = new PagedResultSet<Gallery>();
-            
-        ViewData["LatestGalleries"] = await Server.Instance.Galleries.GetLatestActiveGalleriesAsync(12);
-        return View();
+            model.FeaturedGalleries = await Server.Instance.Galleries.GetGalleriesAsync(racingCategory, 1, 3, 3);
+
+        return View(model);
     }
 
     public IActionResult Privacy()

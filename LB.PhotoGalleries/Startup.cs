@@ -307,6 +307,9 @@ public class Startup
                 name: "GalleryImage",
                 pattern: "i/{galleryId}/{imageId}/{name}", new { controller = "Images", action = "Details" });
             endpoints.MapControllerRoute(
+                name: "Year",
+                pattern: "y/{year:int}", new { controller = "Years", action = "Details" });
+            endpoints.MapControllerRoute(
                 name: "ImageTag",
                 pattern: "t/{tag}", new { controller = "Tags", action = "Details" });
             endpoints.MapControllerRoute(
