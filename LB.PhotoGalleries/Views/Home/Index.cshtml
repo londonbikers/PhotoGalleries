@@ -71,7 +71,7 @@
         Here you can find tens of thousands of our community, motorcycle and racing photos from MotoGP, World Superbikes, British Superbikes and Motorcross with coveted paddock, pitlane and grid access since that we've been publishing since very start of LB.
     </div>
 
-    <h5>Categories</h5>
+    <h2 class="section-heading">Categories</h2>
     <div class="row mb-3">
         <div class="col">
             @foreach (var category in Server.Instance.Categories.Categories)
@@ -85,7 +85,7 @@
 @if (Model.OnThisDay.Count > 0)
 {
     <div class="text-center">
-        <h5>@onThisDayHeading</h5>
+        <h2 class="section-heading">@onThisDayHeading</h2>
         <p class="text-muted text-med-size home-subheading">@onThisDaySubheading</p>
     </div>
     <div class="row" data-bind="foreach: OnThisDay">
@@ -109,7 +109,7 @@
 @if (Model.PopularImages.Count > 0)
 {
     <div class="text-center">
-        <h5>Most viewed photos</h5>
+        <h2 class="section-heading">Most viewed photos</h2>
         <p class="text-muted text-med-size home-subheading">A different selection from our 200 most viewed photos on every visit</p>
     </div>
     <div class="row home-popular mb-4" data-bind="foreach: PopularImages">
@@ -125,7 +125,7 @@
 @if (Model.Years.Count > 0)
 {
     <div class="text-center">
-        <h5>Browse by year</h5>
+        <h2 class="section-heading">Browse by year</h2>
         <p class="text-muted text-med-size home-subheading">@Model.Years.Last().Year – @Model.Years.First().Year</p>
     </div>
     <div class="home-years mb-4" data-bind="foreach: Years">
@@ -140,7 +140,7 @@
 }
 
 <div class="text-center">
-    <h5>Featured Galleries</h5>
+    <h2 class="section-heading">Featured Galleries</h2>
 </div>
 <div class="row" data-bind="foreach: FeaturedGalleries">
     <div class="col-md-4">
