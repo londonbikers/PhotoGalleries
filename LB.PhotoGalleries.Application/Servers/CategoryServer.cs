@@ -18,7 +18,8 @@ namespace LB.PhotoGalleries.Application.Servers;
 public class CategoryServer
 {
     #region members
-    private List<Category> _categories;
+    private volatile List<Category> _categories;
+    private readonly object _loadLock = new();
     #endregion
 
     #region accessors
@@ -26,10 +27,17 @@ public class CategoryServer
     {
         get
         {
-            if (_categories == null)
-                LoadCategoriesAsync().Wait();
+            var categories = _categories;
+            if (categories != null)
+                return categories;
 
-            return _categories;
+            // only one request loads the categories, and the list is only published once it's complete.
+            // concurrent loads used to fill the same list twice after a restart, duplicating every category.
+            lock (_loadLock)
+            {
+                _categories ??= LoadCategoriesAsync().GetAwaiter().GetResult();
+                return _categories;
+            }
         }
     }
     #endregion
@@ -123,11 +131,11 @@ public class CategoryServer
 
     #region private methods
     /// <summary>
-    /// Retrieves the categories from the database and caches them for the GET accessor to use.
+    /// Retrieves the categories from the database, for the GET accessor to cache.
     /// </summary>
-    private async Task LoadCategoriesAsync()
+    private static async Task<List<Category>> LoadCategoriesAsync()
     {
-        _categories = new List<Category>();
+        var categories = new List<Category>();
 
         var queryDefinition = new QueryDefinition("SELECT * FROM c");
         var container = Server.Instance.Database.GetContainer(Constants.CategoriesContainerName);
@@ -138,10 +146,11 @@ public class CategoryServer
             var resultSet = await queryResult.ReadNextAsync();
             Log.Debug($"CategoryServer.LoadCategoriesAsync: Request charge: {resultSet.RequestCharge}. Elapsed time: {resultSet.Diagnostics.GetClientElapsedTime().TotalMilliseconds} ms");
             foreach (var category in resultSet)
-                _categories.Add(category);
+                categories.Add(category);
         }
 
-        Log.Debug($"CategoryServer.LoadCategoriesAsync: Loaded {_categories.Count} categories from the database.");
+        Log.Debug($"CategoryServer.LoadCategoriesAsync: Loaded {categories.Count} categories from the database.");
+        return categories;
     }
 
     /// <summary>
