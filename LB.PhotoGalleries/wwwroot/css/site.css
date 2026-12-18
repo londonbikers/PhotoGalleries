@@ -141,12 +141,17 @@ header .nav-link {
     margin-bottom: .25rem;
 }
 
-/* photo credit: same size as the caption, muted, with a camera icon in place of "Credit:" */
-.photo-credit {
+/* photo credit and view count: same size as the caption, muted, each with an icon in place of a label */
+.photo-meta {
     margin-top: .25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 1.1rem;
+    row-gap: .1rem;
 }
 
-    .photo-credit .bi {
+    .photo-meta .bi {
         margin-right: .3rem;
     }
 
@@ -677,20 +682,28 @@ img.image-fade, .image-fade img {
     margin-bottom: 0.9rem;
 }
 
+/* the background is the photo's low-res preview, cropped like the photo, shown until the photo has loaded */
 .home-hero {
     position: relative;
     height: 500px;
     border-radius: var(--photo-radius);
     overflow: hidden;
     background-color: #212529;
+    background-size: cover;
+    background-position: center;
 }
 
 .home-hero-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0;
     transition: opacity 0.25s ease;
 }
+
+    .home-hero-img.is-loaded {
+        opacity: 1;
+    }
 
     .home-hero-img.is-fading {
         opacity: 0;

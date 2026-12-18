@@ -201,6 +201,11 @@
             return GetSizedImageUrl(image.Files, hero.innerWidth(), hero.innerHeight());
         }
 
+        // show the tiny low-res version of a photo behind the hero while the full size one loads, as the photo page does
+        function SetHeroPreview(image) {
+            $("#home-hero").css("background-image", GetBackgroundImage(image) ?? "");
+        }
+
         function ViewModel() {
             const self = this;
             self.HeroImages = hero_payload;
@@ -218,6 +223,8 @@
                 const img = $("#home-hero-img");
                 const preload = new Image();
                 preload.onload = function () {
+                    // fade to the next photo's preview, then to the photo, which is already loaded
+                    SetHeroPreview(self.HeroImages[nextIndex]);
                     img.addClass("is-fading");
                     setTimeout(function () {
                         img.attr("src", url);
@@ -232,8 +239,13 @@
         $(document).ready(function() {
             const viewModel = new ViewModel();
             ko.applyBindings(viewModel);
-            if (viewModel.HeroImages.length > 0)
-                $("#home-hero-img").attr("src", GetHeroImageUrl(viewModel.HeroImages[0]));
+            if (viewModel.HeroImages.length > 0) {
+                // the preview shows first, then the photo fades in over it once loaded
+                SetHeroPreview(viewModel.HeroImages[0]);
+                const img = $("#home-hero-img");
+                img.one("load", () => img.addClass("is-loaded"));
+                img.attr("src", GetHeroImageUrl(viewModel.HeroImages[0]));
+            }
         });
     </script>
 }

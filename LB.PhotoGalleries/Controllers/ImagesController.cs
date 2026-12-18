@@ -51,7 +51,8 @@ public class ImagesController : Controller
         var viewedImages = HttpContext.Session.Get<List<string>>("viewedImages") ?? new List<string>();
         if (!viewedImages.Contains(image.Id))
         {
-            await Server.Instance.Images.IncreaseImageViewsAsync(galleryId, imageId);
+            // show the count including this view
+            image.Views = await Server.Instance.Images.IncreaseImageViewsAsync(galleryId, imageId);
             viewedImages.Add(image.Id);
             HttpContext.Session.Set("viewedImages", viewedImages);
         }

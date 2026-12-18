@@ -643,12 +643,16 @@ public class ImageServer
 
     /// <summary>
     /// When a user views an image, we increase the count as part of determining how popular an image is.
+    /// The count is increased in the database in one step, so views at the same time are all counted and an edit made
+    /// at the same time, such as a new comment, isn't overwritten.
     /// </summary>
-    public async Task IncreaseImageViewsAsync(string galleryId, string imageId)
+    /// <returns>The image's view count, including this view.</returns>
+    public async Task<long> IncreaseImageViewsAsync(string galleryId, string imageId)
     {
-        var i = await GetImageAsync(galleryId, imageId);
-        i.Views += 1;
-        await UpdateImageAsync(i);
+        var container = Server.Instance.Database.GetContainer(Constants.ImagesContainerName);
+        var response = await container.PatchItemAsync<Image>(imageId, new PartitionKey(galleryId), [PatchOperation.Increment("/Views", 1)]);
+        Log.Debug($"ImageServer.IncreaseImageViewsAsync: Request charge: {response.RequestCharge}");
+        return response.Resource.Views;
     }
 
     /// <summary>
