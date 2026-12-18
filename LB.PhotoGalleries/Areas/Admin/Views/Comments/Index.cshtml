@@ -117,7 +117,7 @@
                 </td>
                 <td title="@item.Created.ToString("dddd d MMMM yyyy, HH:mm")" class="text-nowrap">@item.Created.ToString("d MMM yyyy")</td>
                 <td>
-                    <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this comment? This cannot be undone.');">
+                    <form asp-action="Delete" method="post" data-confirm="Delete this comment? This cannot be undone.">
                         <input type="hidden" name="categoryId" value="@item.GalleryCategoryId" />
                         <input type="hidden" name="galleryId" value="@item.GalleryId" />
                         <input type="hidden" name="imageId" value="@item.ImageId" />

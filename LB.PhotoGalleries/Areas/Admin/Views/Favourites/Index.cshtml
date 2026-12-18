@@ -1,0 +1,237 @@
+@using LB.PhotoGalleries.Application
+@using LB.PhotoGalleries.Shared
+@using LB.PhotoGalleries.Models.Enums
+@using LB.PhotoGalleries.Models.Utilities
+@model PagedResultSet<FavouriteActivity>
+@{
+    ViewData["Title"] = "Favourites Admin";
+    var images = (Dictionary<string, Image>)ViewData["images"];
+    var galleries = (Dictionary<string, Gallery>)ViewData["galleries"];
+    var users = (Dictionary<string, User>)ViewData["users"];
+    var mostFavourited = (List<FavouriteCount>)ViewData["mostFavourited"];
+    var action = (FavouriteAction?)ViewData["action"];
+    var userId = (string)ViewData["userId"];
+    const int maxPagesToDisplayInNav = 6;
+    var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
+}
+
+@functions {
+    int PageSize => (int)ViewData["pageSize"];
+    int? PageSizeParam => PageSize == Helpers.DefaultAdminPageSize ? null : PageSize;
+
+    // builds a url for the activity list, leaving out any parameters that are at their default value
+    string PageUrl(int page, FavouriteAction? action, string userId) => Url.Action("Index", new
+    {
+        a = action?.ToString().ToLowerInvariant(),
+        u = userId,
+        p = page > 1 ? page : (int?)null,
+        n = PageSizeParam
+    });
+
+    string UserName(Dictionary<string, User> users, string id) =>
+        users.TryGetValue(id ?? string.Empty, out var user) ? user.Name : "Deleted user";
+
+    // a small cropped thumbnail, from the 800px file where there is one
+    static string ThumbnailUrl(Image image) => image.Files?.Spec800Id != null
+        ? $"/di800/{image.Files.Spec800Id}?w=112&h=76&mode=crop"
+        : $"/dio/{image.Files?.OriginalId}?w=112&h=76&mode=crop";
+
+    static string Ago(DateTime when)
+    {
+        var span = DateTime.UtcNow - when;
+        if (span.TotalMinutes < 1) return "Just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours} hr{((int)span.TotalHours == 1 ? "" : "s")} ago";
+        if (span.TotalDays < 2) return "Yesterday";
+        if (span.TotalDays < 7) return $"{(int)span.TotalDays} days ago";
+        return when.ToString("d MMM yyyy");
+    }
+}
+
+<h1>Favourites</h1>
+<p class="text-muted">Photos people have saved and removed, newest first.</p>
+
+<div class="admin-stats mb-4">
+    <div class="admin-stat">
+        <div class="admin-stat-value">@(((int)ViewData["totalFavourites"]).ToString("N0"))</div>
+        <div class="admin-stat-label">favourites right now</div>
+    </div>
+    <div class="admin-stat">
+        <div class="admin-stat-value">@(((int)ViewData["savedThisWeek"]).ToString("N0"))</div>
+        <div class="admin-stat-label">saved in the last 7 days</div>
+    </div>
+    <div class="admin-stat">
+        <div class="admin-stat-value">@(((int)ViewData["removedThisWeek"]).ToString("N0"))</div>
+        <div class="admin-stat-label">removed in the last 7 days</div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <form asp-action="Index" method="get">
+            @if (action.HasValue)
+            {
+                <input type="hidden" name="a" value="@action.Value.ToString().ToLowerInvariant()" />
+            }
+            @if (userId.HasValue())
+            {
+                <input type="hidden" name="u" value="@userId" />
+            }
+            <div class="form-row align-items-center">
+                <div class="col-auto mb-2">
+                    <div class="btn-group" role="group" aria-label="Show">
+                        <a href="@PageUrl(1, null, userId)" class="btn @(action == null ? "btn-primary" : "btn-outline-primary")">All</a>
+                        <a href="@PageUrl(1, FavouriteAction.Saved, userId)" class="btn @(action == FavouriteAction.Saved ? "btn-primary" : "btn-outline-primary")">Saved</a>
+                        <a href="@PageUrl(1, FavouriteAction.Removed, userId)" class="btn @(action == FavouriteAction.Removed ? "btn-primary" : "btn-outline-primary")">Removed</a>
+                    </div>
+                </div>
+                @if (userId.HasValue())
+                {
+                    <div class="col-auto mb-2">
+                        <a href="@PageUrl(1, action, null)" class="btn btn-outline-secondary">Everyone</a>
+                    </div>
+                }
+                <partial name="_PageSizeSelect" model="PageSize" />
+            </div>
+        </form>
+
+        @if (userId.HasValue())
+        {
+            <p>Showing activity by <a asp-controller="Users" asp-action="Details" asp-route-id="@userId">@UserName(users, userId)</a> only.</p>
+        }
+
+        @if (Model.TotalResults == 0)
+        {
+            <p class="text-muted">Nothing yet. Saves and removals show here from when this page was added.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+            <table class="table admin-favourites">
+                <thead class="thead-dark">
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Who</th>
+                        <th scope="col">Photo</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Results)
+                    {
+                        var user = users.GetValueOrDefault(item.UserId ?? string.Empty);
+                        var image = images.GetValueOrDefault(item.ImageId ?? string.Empty);
+                        var gallery = image != null ? galleries.GetValueOrDefault(image.GalleryId) : null;
+                        var removed = item.Action == FavouriteAction.Removed;
+                        <tr class="@(removed ? "is-removed" : null)">
+                            <td class="text-nowrap text-muted" title="@item.Created.ToString("dddd d MMMM yyyy, HH:mm") UTC">@Ago(item.Created)</td>
+                            <td>
+                                @if (user != null)
+                                {
+                                    <a href="@PageUrl(1, action, user.Id)" class="admin-person" title="Show only @user.Name's activity">
+                                        @if (user.PictureHostedUrl.HasValue())
+                                        {
+                                            <img src="@user.PictureHostedUrl" class="admin-avatar rounded-circle" alt="" />
+                                        }
+                                        else
+                                        {
+                                            <span class="admin-avatar user-avatar-initials rounded-circle avatar-tint-@Helpers.GetAvatarTint(user.Id)" aria-hidden="true">@Helpers.GetInitial(user.Name)</span>
+                                        }
+                                        @user.Name
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Deleted user</span>
+                                }
+                            </td>
+                            <td>
+                                @if (image != null)
+                                {
+                                    <a asp-area="" asp-controller="Images" asp-action="Details" asp-route-galleryId="@image.GalleryId" asp-route-imageId="@image.Id" asp-route-name="@Helpers.EncodeParamForUrl(image.Name ?? string.Empty)" class="admin-photo">
+                                        <img src="@ThumbnailUrl(image)" class="admin-thumb" alt="" />
+                                        <span>
+                                            @(image.Name.HasValue() ? image.Name : "Untitled photo")
+                                            @if (gallery != null)
+                                            {
+                                                <span class="d-block small text-muted">@gallery.Name</span>
+                                            }
+                                        </span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Deleted photo</span>
+                                }
+                            </td>
+                            <td class="text-nowrap admin-favourite-action">
+                                @if (removed)
+                                {
+                                    <i class="bi bi-heart" aria-hidden="true"></i> @:Removed
+                                }
+                                else
+                                {
+                                    <i class="bi bi-heart-fill" aria-hidden="true"></i> @:Saved
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Activity pages">
+                <ul class="pagination justify-content-center">
+                    @if (Model.CurrentPage > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="@PageUrl(Model.CurrentPage - 1, action, userId)">Previous</a></li>
+                    }
+
+                    @foreach (var pageNumber in pageNumbers)
+                    {
+                        <li class="page-item@(pageNumber == Model.CurrentPage ? " active" : "")"><a class="page-link" href="@PageUrl(pageNumber, action, userId)">@pageNumber</a></li>
+                    }
+
+                    @if (Model.CurrentPage < Model.TotalPages)
+                    {
+                        <li class="page-item"><a class="page-link" href="@PageUrl(Model.CurrentPage + 1, action, userId)">Next</a></li>
+                    }
+                    <li class="page-item disabled">
+                        <span class="page-link">Page @Model.CurrentPage of @Model.TotalPages</span>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+
+    <aside class="col-lg-4">
+        <h2 class="h5">Most favourited</h2>
+        @if (mostFavourited.Count == 0)
+        {
+            <p class="text-muted">No favourites yet.</p>
+        }
+        <ul class="list-unstyled admin-top-favourites">
+            @foreach (var item in mostFavourited)
+            {
+                var image = images.GetValueOrDefault(item.ImageId ?? string.Empty);
+                <li>
+                    @if (image != null)
+                    {
+                        <a asp-area="" asp-controller="Images" asp-action="Details" asp-route-galleryId="@image.GalleryId" asp-route-imageId="@image.Id" asp-route-name="@Helpers.EncodeParamForUrl(image.Name ?? string.Empty)" class="admin-photo">
+                            <img src="@ThumbnailUrl(image)" class="admin-thumb" alt="" />
+                            <span class="admin-top-name">@(image.Name.HasValue() ? image.Name : "Untitled photo")</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Deleted photo</span>
+                    }
+                    <span class="text-muted text-nowrap"><i class="bi bi-heart" aria-hidden="true"></i> @item.Count.ToString("N0")</span>
+                </li>
+            }
+        </ul>
+    </aside>
+</div>

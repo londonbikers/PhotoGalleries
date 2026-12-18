@@ -1,0 +1,37 @@
+@model bool
+@* the signed-in user's avatar and menu, for the site header (false) and the admin header (true) *@
+@{
+    var inAdmin = Model;
+    var userName = Helpers.GetUserName(User);
+    var userPicture = Helpers.GetUserPictureUrl(User);
+    var placement = inAdmin ? "order-lg-last ml-auto ml-lg-2 mr-2 mr-lg-0" : "order-sm-last mr-2 ml-sm-2 mr-sm-0";
+}
+<div class="dropdown user-menu @placement">
+    <button type="button" class="btn user-menu-button" id="user-menu-button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Your account menu" title="@userName">
+        @if (userPicture != null)
+        {
+            <img src="@userPicture" class="user-avatar rounded-circle" alt="" />
+        }
+        else
+        {
+            <span class="user-avatar user-avatar-initials rounded-circle avatar-tint-@Helpers.GetAvatarTint(Helpers.GetUserId(User))" aria-hidden="true">@Helpers.GetInitial(userName)</span>
+        }
+    </button>
+    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="user-menu-button">
+        <div class="dropdown-header user-menu-name">@userName</div>
+        @if (inAdmin)
+        {
+            <a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i>Back to the site</a>
+            <div class="dropdown-divider"></div>
+        }
+        <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Index"><i class="bi bi-person" aria-hidden="true"></i>Account</a>
+        <a class="dropdown-item" asp-area="" asp-controller="Favourites" asp-action="Index"><i class="bi bi-heart" aria-hidden="true"></i>Favourites</a>
+        <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="EmailPreferences"><i class="bi bi-envelope" aria-hidden="true"></i>Email preferences</a>
+        @if (!inAdmin && (User.IsInRole("Administrator") || User.IsInRole("Photographer")))
+        {
+            <a class="dropdown-item" asp-area="Admin" asp-controller="Home" asp-action="Index"><i class="bi bi-gear" aria-hidden="true"></i>Admin</a>
+        }
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="SignOut"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Sign out</a>
+    </div>
+</div>

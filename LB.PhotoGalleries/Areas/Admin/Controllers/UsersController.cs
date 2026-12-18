@@ -44,6 +44,7 @@ namespace LB.PhotoGalleries.Areas.Admin.Controllers
             ViewData.Model = user;
             ViewData["galleriesCount"] = await Server.Instance.Users.GetUserGalleryCountAsync(user);
             ViewData["commentsCount"] = await Server.Instance.Users.GetUserCommentCountAsync(user);
+            ViewData["favouritesCount"] = await Server.Instance.Favourites.GetUserFavouriteCountAsync(user.Id);
             return View();
         }
 
