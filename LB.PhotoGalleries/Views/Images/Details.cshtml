@@ -81,8 +81,8 @@
                 <a asp-area="Admin" asp-controller="Images" asp-action="Edit" asp-route-categoryId="@Model.GalleryCategoryId" asp-route-galleryId="@Model.GalleryId" asp-route-imageId="@Model.Id" title="Edit Photo"><img src="/img/edit.svg" width="20" class="image-fade" /></a>
             </div>
         }
-        <h6>@Helpers.SanitiseHtml(Model.Name)</h6>
-        <div>
+        <h1 class="photo-title">@Helpers.SanitiseHtml(Model.Name)</h1>
+        <div class="text-muted">
             Shown in: 
             <a asp-controller="Categories" asp-action="Details" asp-route-name="@Helpers.EncodeParamForUrl(category.Name)">@category.Name</a> /
             <a asp-controller="Galleries" asp-action="Details" asp-route-categoryName="@Helpers.EncodeParamForUrl(category.Name)" asp-route-galleryId="@gallery.Id" asp-route-name="@Helpers.EncodeParamForUrl(gallery.Name)">@gallery.Name</a>
@@ -185,9 +185,7 @@
 
     <div class="mt-3 pb-2">
         
-        <p class="lead">
-            Comments
-        </p>
+        <h2 class="section-heading">Comments</h2>
 
         @if (User.Identity.IsAuthenticated)
         {
