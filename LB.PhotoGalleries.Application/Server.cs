@@ -34,6 +34,7 @@ public class Server
     public ImageServer Images { get; private set; }
     public UserServer Users { get; private set; }
     public CommentServer Comments { get; private set; }
+    public HomepageServer Homepage { get; private set; }
 
     /// <summary>
     /// Provides access to application configuration data, i.e. connection strings.
@@ -57,7 +58,8 @@ public class Server
             Galleries = new GalleryServer(),
             Images = new ImageServer(),
             Users = new UserServer(),
-            Comments = new CommentServer()
+            Comments = new CommentServer(),
+            Homepage = new HomepageServer()
         };
 
         Log.Information("Server constructed");

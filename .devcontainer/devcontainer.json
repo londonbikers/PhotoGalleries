@@ -38,8 +38,11 @@
   },
 
   // Named volumes are created root-owned; hand them to the dev user, then generate a dev HTTPS cert and restore.
+  // Then set up a Python environment with the Cosmos DB client, for read-only data checks with tools/cosmos-query.py.
   // Then install headless Chromium (and its system libraries) for screenshotting the running site at 1x/2x pixel density.
-  "postCreateCommand": "git config --global --add safe.directory /workspaces/PhotoGalleries && sudo chown -R vscode:vscode /home/vscode/.microsoft /home/vscode/.nuget /home/vscode/.claude /home/vscode/.azure /home/vscode/.playwright && dotnet dev-certs https && dotnet restore LB.PhotoGalleries.sln && npx -y playwright@1.64.1 install --with-deps chromium-headless-shell",
+  // The base image ships a Yarn apt source that fails apt's signature check, which makes apt-get update (and so
+  // playwright's --with-deps) fail; nothing here uses Yarn, so that source is removed first.
+  "postCreateCommand": "git config --global --add safe.directory /workspaces/PhotoGalleries && sudo chown -R vscode:vscode /home/vscode/.microsoft /home/vscode/.nuget /home/vscode/.claude /home/vscode/.azure /home/vscode/.playwright && dotnet dev-certs https && dotnet restore LB.PhotoGalleries.sln && python3 -m venv /home/vscode/.venvs/cosmos && /home/vscode/.venvs/cosmos/bin/pip install -q azure-cosmos && sudo rm -f /etc/apt/sources.list.d/yarn.list && npx -y playwright@1.64.1 install --with-deps chromium-headless-shell",
 
   "forwardPorts": [44343],
   "portsAttributes": {

@@ -72,6 +72,12 @@ The repo includes a [dev container](https://containers.dev) (`.devcontainer/`) t
      --virtual-time-budget=15000 --screenshot=page.png "https://localhost:44343/i/<galleryId>/<imageId>/x"
    ```
    Use `--dump-dom` instead of `--screenshot` to see the rendered HTML; the page's `console.log` output goes to stderr.
+6. To check data in the dev, test or prod database, run read-only queries with `tools/cosmos-query.py`. It uses the Cosmos account's read-only key, so it can't change anything:
+   ```bash
+   ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod "SELECT VALUE COUNT(1) FROM c WHERE c.Active = true"
+   ~/.venvs/cosmos/bin/python tools/cosmos-query.py dev --container Images "SELECT TOP 5 i.id, i.Views FROM i ORDER BY i.Views DESC"
+   ```
+   It needs an Azure CLI sign-in, which is kept across container rebuilds. Device code sign-in is blocked in our tenant, so run `BROWSER=echo az login`, open the printed URL in your browser and sign in. The browser then lands on a `localhost` address that VS Code forwards back to the container. If that page fails to load, forward the port it names in the **Ports** panel and refresh the page.
 
 ### Prerequisites (without the dev container)
 - .NET 10.0 SDK
@@ -126,7 +132,8 @@ Both build a linux-x64 publish and rsync it over SSH as `lbp_deploy`, leaving th
 
 | Path | Description |
 |---|---|
-| `/` | Latest galleries and introduction |
+| `/` | Random popular photo, introduction, on this day, most viewed photos, years and featured galleries |
+| `/y/{year}` | Galleries from one year |
 | `/categories` | List of all categories |
 | `/categories/{name}` | Category detail page with galleries |
 | `/galleries/{id}/{name}` | Gallery detail with photos |

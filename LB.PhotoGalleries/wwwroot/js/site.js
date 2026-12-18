@@ -99,8 +99,13 @@ function GetImageUrl(galleryId, imageId, name) {
 function GetImageThumbnailUrl(files, element) {
     const cardInnerWidth = $(element).parent().parent().innerWidth();
     const cardInnerHeight = Math.round(cardInnerWidth / 1.52); // 1.52 is the ratio of height to width we'd like to show the image at
-    const scaledWidth = Math.round(cardInnerWidth * window.devicePixelRatio);
-    const scaledHeight = Math.round(cardInnerHeight * window.devicePixelRatio);
+    return GetSizedImageUrl(files, cardInnerWidth, cardInnerHeight);
+}
+
+// returns the url of an image cropped to fill a box of the given size in css pixels, from the smallest pre-generated file that will look sharp.
+function GetSizedImageUrl(files, width, height) {
+    const scaledWidth = Math.round(width * window.devicePixelRatio);
+    const scaledHeight = Math.round(height * window.devicePixelRatio);
     const doesBrowserSupportWebP = DoesBrowserSupportWebP();
 
     //console.log(`GetImageThumbnailUrl(): doesBrowserSupportWebP type: ${typeof (doesBrowserSupportWebP)}`);
