@@ -460,6 +460,13 @@ body {
     margin-right: 10px;
 }
 
+/* profile pictures aren't always square: crop them to fill the circle rather than squashing into an oval */
+img.comment-user-pic {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+}
+
 /* the avatar for people without a profile picture: their initial on a muted tint, picked from their user id by
    Helpers.GetAvatarTint() so the same person always gets the same colour. each tint sets its own text colour,
    so the letter stays legible in both themes. */
