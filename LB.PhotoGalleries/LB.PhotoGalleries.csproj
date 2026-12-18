@@ -11,13 +11,15 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="1.5.5" />
-    <PackageReference Include="HtmlSanitizer" Version="11.0.75" />
+    <PackageReference Include="HtmlSanitizer" Version="11.0.90" />
     <PackageReference Include="Imageflow.Server" Version="0.9.0" />
     <PackageReference Include="Imageflow.Server.HybridCache" Version="0.9.0" />
     <PackageReference Include="Imageflow.Server.Storage.AzureBlob" Version="0.9.0" />
     <PackageReference Include="Mailjet.Api" Version="4.1.0" />
     <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.23.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <!-- Pinned above the 10.0.2 that OpenIdConnect pulls in via Microsoft.IdentityModel (CVE-2026-128145). Drop once IdentityModel depends on a fixed version. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />

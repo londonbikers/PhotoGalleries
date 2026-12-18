@@ -1,9 +1,13 @@
 {
   "name": "PhotoGalleries",
   // Ubuntu 24.04 + .NET 10 SDK. The VPS is on Ubuntu 22.04, with .NET from the ppa:dotnet/backports feed.
+  // A locally cached copy of this image can hold an old (even pre-release) SDK, so the dotnet feature below
+  // installs the current .NET 10 SDK on every build, and global.json makes the repo use a released 10.0 SDK.
   "image": "mcr.microsoft.com/devcontainers/dotnet:1-10.0-noble",
 
   "features": {
+    // Current .NET 10 SDK, whatever SDK the cached base image came with. Keep the major version in step with global.json.
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "10.0" },
     // Lets Add-Secrets.ps1 run unchanged inside the container.
     "ghcr.io/devcontainers/features/powershell:1": {},
     "ghcr.io/devcontainers/features/github-cli:1": {},
