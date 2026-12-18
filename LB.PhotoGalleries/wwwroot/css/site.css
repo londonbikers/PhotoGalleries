@@ -431,6 +431,8 @@ body {
 
 .comment-user-initials {
     background-color: aquamarine;
+    /* its own colour, not the page's, so the letter stays dark on the light circle in the dark theme too */
+    color: #212529;
     width: 50px;
     height: 50px;
     text-align: center;
