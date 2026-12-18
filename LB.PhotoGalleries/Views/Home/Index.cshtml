@@ -131,7 +131,7 @@
     <div class="home-years mb-4" data-bind="foreach: Years">
         <a class="card shadow-sm home-year" data-bind="attr: { href: '/y/' + Year }">
             <!-- ko if: Cover -->
-            <img data-bind="attr: { alt: '', src: GetSizedImageUrl(Cover.ThumbnailFiles, 130, 86) }" />
+            <span class="home-year-photo"><img data-bind="attr: { alt: '', src: GetSizedImageUrl(Cover.ThumbnailFiles, 130, 86) }" /></span>
             <!-- /ko -->
             <span class="home-year-label" data-bind="text: Year"></span>
             <span class="home-year-count text-muted"><span data-bind="text: GalleryCount"></span> galler<span data-bind="text: GalleryCount === 1 ? 'y' : 'ies'"></span></span>

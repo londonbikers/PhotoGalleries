@@ -243,7 +243,7 @@
                         }
                         else
                         {
-                            <div class="comment-user-initials rounded-circle comment-user-pic">@commentUser.Name.Substring(0,1)</div>
+                            <div class="rounded-circle comment-user-pic comment-user-initials avatar-tint-@Helpers.GetAvatarTint(commentUser.Id)" aria-hidden="true">@Helpers.GetInitial(commentUser.Name)</div>
                         }
                         <div class="text-med-size pt-2">
                             <b>@commentUser.Name</b><br />

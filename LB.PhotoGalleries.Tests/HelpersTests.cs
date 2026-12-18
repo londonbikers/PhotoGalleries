@@ -85,6 +85,37 @@ public class HelpersTests
     }
 
     [Fact]
+    public void GetAvatarTint_IsStableForAKey()
+    {
+        // fixed values: a hash that changed between runs or releases would give people a different colour each time
+        Assert.Equal(5, Helpers.GetAvatarTint("49eb14f1a68044a2ba1c9cee4474331a"));
+        Assert.Equal(3, Helpers.GetAvatarTint("c1046fffeede4e9da77a7b3996eaf2de"));
+        Assert.Equal(1, Helpers.GetAvatarTint("f2ca62d2e287409f9f6df3207aa98e31"));
+        Assert.Equal(1, Helpers.GetAvatarTint(""));
+        Assert.Equal(1, Helpers.GetAvatarTint(null));
+    }
+
+    [Fact]
+    public void GetAvatarTint_SpreadsPeopleAcrossEveryTint()
+    {
+        var tints = Enumerable.Range(0, 300).Select(_ => Helpers.GetAvatarTint(Guid.NewGuid().ToString("N"))).ToList();
+
+        Assert.All(tints, t => Assert.InRange(t, 0, Helpers.AvatarTintCount - 1));
+        Assert.Equal(Helpers.AvatarTintCount, tints.Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("andrew&7", "A")]
+    [InlineData("Sammo", "S")]
+    [InlineData("  mike", "M")]
+    [InlineData("", "?")]
+    [InlineData(null, "?")]
+    public void GetInitial_IsTheFirstLetterInCapitals(string? name, string expected)
+    {
+        Assert.Equal(expected, Helpers.GetInitial(name));
+    }
+
+    [Fact]
     public void DeployedCommit_IsTheCommitTheSiteWasBuiltFrom()
     {
         // test builds come from the same git checkout as the site, so the SDK stamps both with a commit
