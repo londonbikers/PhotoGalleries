@@ -76,5 +76,9 @@ public static class UserManagement
             await Server.Instance.Users.CreateOrUpdateUserAsync(user);
             Log.Debug("UpdateUserFromClaimsAsync(): Updated user");
         }
+
+        // put our hosted picture in the sign-in cookie for the header's user menu. it only changes at sign-in, so it can't go stale
+        if (!string.IsNullOrEmpty(user.PictureHostedUrl) && context.Principal?.Identity is ClaimsIdentity identity)
+            identity.AddClaim(new Claim(Helpers.PictureClaimType, user.PictureHostedUrl));
     }
 }
