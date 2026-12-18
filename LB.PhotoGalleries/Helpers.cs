@@ -54,6 +54,35 @@ public class Helpers
     }
 
     /// <summary>
+    /// How many avatar tints site.css defines (.avatar-tint-0 to .avatar-tint-5).
+    /// </summary>
+    public const int AvatarTintCount = 6;
+
+    /// <summary>
+    /// Picks the tint for someone's initials avatar from a key such as their user id, so the same person always gets the same colour.
+    /// Uses FNV-1a rather than string.GetHashCode(), which .NET randomises each time the site starts.
+    /// </summary>
+    public static int GetAvatarTint(string key)
+    {
+        var hash = 2166136261;
+        foreach (var c in key ?? string.Empty)
+        {
+            hash ^= c;
+            hash *= 16777619;
+        }
+
+        return (int)(hash % AvatarTintCount);
+    }
+
+    /// <summary>
+    /// The letter shown in someone's initials avatar.
+    /// </summary>
+    public static string GetInitial(string name)
+    {
+        return string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+    }
+
+    /// <summary>
     /// Determines if a user is authorised to edit or delete a photos object.
     /// </summary>
     public static bool CanUserEditObject(ClaimsPrincipal user, string objectCreatedByUserId)

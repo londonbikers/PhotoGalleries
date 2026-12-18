@@ -429,15 +429,27 @@ body {
     margin-right: 10px;
 }
 
+/* the avatar for people without a profile picture: their initial on a muted tint, picked from their user id by
+   Helpers.GetAvatarTint() so the same person always gets the same colour. each tint sets its own text colour,
+   so the letter stays legible in both themes. */
 .comment-user-initials {
-    background-color: aquamarine;
-    /* its own colour, not the page's, so the letter stays dark on the light circle in the dark theme too */
-    color: #212529;
     width: 50px;
     height: 50px;
-    text-align: center;
-    padding-top: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1;
+    user-select: none;
 }
+
+.avatar-tint-0 { background-color: #e7d9d6; color: #5a3a33; }
+.avatar-tint-1 { background-color: #d6dfe7; color: #33475a; }
+.avatar-tint-2 { background-color: #dbe3d3; color: #3c4f2c; }
+.avatar-tint-3 { background-color: #e8dfcc; color: #5a4a26; }
+.avatar-tint-4 { background-color: #e0d8e6; color: #4a3a5a; }
+.avatar-tint-5 { background-color: #d3e3e1; color: #2c4f4b; }
 
 .no-float {
     clear: both;
@@ -1059,6 +1071,14 @@ html[data-theme="dark"] {
     html[data-theme="dark"] .image-fade img {
         filter: invert(1);
     }
+
+    /* comment avatars: the same tints, deepened, with light letters */
+    html[data-theme="dark"] .avatar-tint-0 { background-color: #3b2a27; color: #e8cbc5; }
+    html[data-theme="dark"] .avatar-tint-1 { background-color: #26323d; color: #c5d6e8; }
+    html[data-theme="dark"] .avatar-tint-2 { background-color: #2c3624; color: #cfe0bf; }
+    html[data-theme="dark"] .avatar-tint-3 { background-color: #3b3322; color: #e8d9b5; }
+    html[data-theme="dark"] .avatar-tint-4 { background-color: #332a3d; color: #d9c9e8; }
+    html[data-theme="dark"] .avatar-tint-5 { background-color: #233634; color: #bfe0dc; }
 
     /* the linked-comment highlight: a light border that fades to a dark grey one */
     html[data-theme="dark"] .comment-focus::before {
