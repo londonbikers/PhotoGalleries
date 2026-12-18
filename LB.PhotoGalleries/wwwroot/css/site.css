@@ -488,12 +488,39 @@ img.image-fade, .image-fade img {
     margin-bottom: 5px;
 }
 
-.card img {
-    transition: 0.15s;
+/* photo links: the photo dims over a black backing on hover, so it darkens the same way in both themes.
+   only opacity is animated, which browsers do smoothly. */
+.card > a:first-child,
+.home-year-photo,
+.home-popular-tile {
+    display: block;
+    background-color: #000;
 }
-    .card img:hover {
-        filter: opacity(85%);
-    }
+
+/* the card's photo has rounded top corners, so the backing does too */
+.card > a:first-child,
+.home-year-photo {
+    overflow: hidden;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+}
+
+.card > a:first-child img,
+.home-year-photo img,
+.home-popular-tile img {
+    transition: opacity 0.2s ease;
+    /* no gap under the photo for the backing to show through */
+    vertical-align: top;
+}
+
+.card > a:first-child:hover img,
+.card > a:first-child:focus-visible img,
+.home-year:hover .home-year-photo img,
+.home-year:focus-visible .home-year-photo img,
+.home-popular-tile:hover img,
+.home-popular-tile:focus-visible img {
+    opacity: 0.7;
+}
 
 .card-body-thin {
     padding-top: 0.5rem;
@@ -681,18 +708,12 @@ img.image-fade, .image-fade img {
     aspect-ratio: 1 / 1;
     overflow: hidden;
     border-radius: 3px;
-    background-color: #dee2e6;
 }
 
     .home-popular-tile img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: opacity 0.15s;
-    }
-
-    .home-popular-tile:hover img {
-        opacity: 0.85;
     }
 
 .home-popular-views {
@@ -741,7 +762,7 @@ img.image-fade, .image-fade img {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .home-hero-img, .home-popular-tile img {
+    .home-hero-img, .card > a:first-child img, .home-year-photo img, .home-popular-tile img {
         transition: none;
     }
 }
@@ -1090,10 +1111,6 @@ html[data-theme="dark"] {
     }
 
     /* homepage */
-    html[data-theme="dark"] .home-popular-tile {
-        background-color: #2a2a2a;
-    }
-
     html[data-theme="dark"] .home-year:hover {
         border-color: #e6e6e6;
     }
