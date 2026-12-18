@@ -1,6 +1,11 @@
 ﻿/* Please see documentation at https://docs.microsoft.com/aspnet/core/client-side/bundling-and-minification
 for details on configuring this project to bundle and minify static web assets. */
 
+/* the corner radius for photos everywhere: the full-size photo (when it doesn't fill the width), cards, tiles and the hero */
+:root {
+    --photo-radius: 8px;
+}
+
 body {
     background-color: #f8f8f8;
 }
@@ -319,8 +324,14 @@ body {
 #photo-overlay {
     opacity: 0;
     transition: .5s ease;
-    border-radius: 5px;
     color: #fff;
+}
+
+/* the photo page adds .rounded when the photo doesn't fill the width, and leaves full-width photos square */
+#image.rounded,
+#photo-wrapper.rounded,
+#photo-wrapper.rounded #photo-overlay {
+    border-radius: var(--photo-radius) !important;
 }
     #photo-overlay .row {
         margin: 0;
@@ -501,8 +512,8 @@ img.image-fade, .image-fade img {
 .card > a:first-child,
 .home-year-photo {
     overflow: hidden;
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
+    border-top-left-radius: calc(var(--photo-radius) - 1px);
+    border-top-right-radius: calc(var(--photo-radius) - 1px);
 }
 
 .card > a:first-child img,
@@ -559,10 +570,14 @@ img.image-fade, .image-fade img {
     cursor: default;
 }
 
-.card img {
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
+.card {
+    border-radius: var(--photo-radius);
 }
+
+    .card img {
+        border-top-left-radius: calc(var(--photo-radius) - 1px);
+        border-top-right-radius: calc(var(--photo-radius) - 1px);
+    }
 
 .mt-75 {
     margin-top: 75px;
@@ -592,7 +607,7 @@ img.image-fade, .image-fade img {
 .home-hero {
     position: relative;
     height: 500px;
-    border-radius: 4px;
+    border-radius: var(--photo-radius);
     overflow: hidden;
     background-color: #212529;
 }
@@ -707,7 +722,7 @@ img.image-fade, .image-fade img {
     display: block;
     aspect-ratio: 1 / 1;
     overflow: hidden;
-    border-radius: 3px;
+    border-radius: var(--photo-radius);
 }
 
     .home-popular-tile img {
