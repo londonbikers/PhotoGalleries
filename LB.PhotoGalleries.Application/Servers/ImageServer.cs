@@ -386,6 +386,58 @@ public class ImageServer
         if (string.IsNullOrEmpty(term))
             throw new ArgumentNullException(nameof(term));
 
+        if (!includeInactiveGalleries)
+            throw new NotSupportedException("Searching only images in active galleries isn't currently supported: there's no way to tell from the image.");
+
+        // search for the term's plural/singular forms and synonyms too
+        var terms = SearchTerms.Expand(term);
+        var termsClause = string.Join(" OR ", terms.Select((_, n) => $"CONTAINS(i.Name, @term{n}, true) OR CONTAINS(i.TagsCsv, @term{n}, true)"));
+
+        var parameters = new Dictionary<string, object>();
+        for (var n = 0; n < terms.Count; n++)
+            parameters.Add($"@term{n}", terms[n]);
+
+        return await GetPagedImagesAsync(termsClause, parameters, page, pageSize, maxResults, querySortBy, queryRange);
+    }
+
+    /// <summary>
+    /// Returns a page of the images whose credit is the given value, ignoring case, e.g. to find more photos by the same
+    /// photographer. Unlike SearchForImagesAsync() it doesn't look in names or tags, or for variants of the value.
+    /// </summary>
+    /// <param name="credit">The credit to look for, i.e. 'Andrew Harbron'.</param>
+    /// <param name="page">The page of images to return results from, for the first page use 1.</param>
+    /// <param name="pageSize">The maximum number of images to return per page, i.e. 20.</param>
+    /// <param name="maxResults">The maximum number of images to get paged results for, i.e. how many pages to look for.</param>
+    /// <param name="querySortBy">How should we sort the results?</param>
+    /// <param name="queryRange">What time range should the results cover?</param>
+    public async Task<PagedResultSet<Image>> SearchForImagesByCreditAsync(string credit,
+        int page = 1,
+        int pageSize = 20,
+        int maxResults = 500,
+        QuerySortBy querySortBy = QuerySortBy.DateCreated,
+        QueryRange queryRange = QueryRange.Forever)
+    {
+        if (string.IsNullOrEmpty(credit))
+            throw new ArgumentNullException(nameof(credit));
+
+        var parameters = new Dictionary<string, object> { { "@credit", credit } };
+        return await GetPagedImagesAsync("STRINGEQUALS(i.Credit, @credit, true)", parameters, page, pageSize, maxResults, querySortBy, queryRange);
+    }
+
+    /// <summary>
+    /// Returns a page of the images that match a query condition, getting the ids of all the matches first so we know how
+    /// many results there are, then the images for just the page asked for.
+    /// </summary>
+    /// <param name="whereClause">The query condition, using "i" for the image, e.g. "CONTAINS(i.Name, @term0, true)".</param>
+    /// <param name="parameters">The values of the parameters used in the condition, keyed by name, e.g. "@term0".</param>
+    private async Task<PagedResultSet<Image>> GetPagedImagesAsync(string whereClause,
+        Dictionary<string, object> parameters,
+        int page,
+        int pageSize,
+        int maxResults,
+        QuerySortBy querySortBy,
+        QueryRange queryRange)
+    {
         if (pageSize < 1)
             throw new ArgumentOutOfRangeException(nameof(pageSize), "pageSize must be a positive number");
 
@@ -422,19 +474,12 @@ public class ImageServer
             rangeClause = $"AND i.Created >= \"{rangeFrom.ToString(Constants.CosmosDbDateTimeFormatString)}\"";
         }
 
-        // search for the term's plural/singular forms and synonyms too
-        var terms = SearchTerms.Expand(term);
-        var termsClause = string.Join(" OR ", terms.Select((_, n) => $"CONTAINS(i.Name, @term{n}, true) OR CONTAINS(i.TagsCsv, @term{n}, true)"));
-
         // get the complete list of ids
-        var queryText = includeInactiveGalleries
-            ? $"SELECT TOP @maxResults i.id AS Id, i.GalleryId AS PartitionKey FROM i WHERE ({termsClause}) {rangeClause} ORDER BY {orderClause}"
-            : "NOT CURRENTLY SUPPORTED - NO WAY TO TELL!";
-
+        var queryText = $"SELECT TOP @maxResults i.id AS Id, i.GalleryId AS PartitionKey FROM i WHERE ({whereClause}) {rangeClause} ORDER BY {orderClause}";
         var queryDefinition = new QueryDefinition(queryText)
             .WithParameter("@maxResults", maxResults);
-        for (var n = 0; n < terms.Count; n++)
-            queryDefinition.WithParameter($"@term{n}", terms[n]);
+        foreach (var parameter in parameters)
+            queryDefinition.WithParameter(parameter.Key, parameter.Value);
 
         var databaseIds = await Server.GetIdsByQueryAsync(Constants.ImagesContainerName, queryDefinition);
 

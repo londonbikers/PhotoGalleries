@@ -113,7 +113,15 @@
                 {
                     <span class="sr-only">Credit:</span>
                 }
-                <span>@Helpers.SanitiseHtml(Model.Credit)</span>
+                @* links to the photos with the same credit. a credit that has a link in it isn't linked again *@
+                @if (Model.Credit.Contains('<'))
+                {
+                    <span>@Helpers.SanitiseHtml(Model.Credit)</span>
+                }
+                else
+                {
+                    <a class="photo-credit-link" asp-controller="Search" asp-action="Index" asp-route-credit="@Model.Credit" title="More photos credited to @Model.Credit.Trim()">@Model.Credit.Trim()</a>
+                }
             </div>
         }
 

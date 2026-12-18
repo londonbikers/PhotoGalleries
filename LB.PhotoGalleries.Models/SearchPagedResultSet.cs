@@ -46,10 +46,23 @@ public class SearchPagedResultSet : PagedResultSet<object>
     /// </summary>
     public string SearchTerm { get; set; }
 
+    /// <summary>
+    /// For a credit search, the credit the photos have, i.e. 'Andrew Harbron'. Used instead of the search term.
+    /// </summary>
+    public string Credit { get; set; }
+
     #region search methods
+    /// <summary>
+    /// The start of the address for these results: the search term, or the credit for a credit search, encoded so values
+    /// like "Andrew&7" don't break the address.
+    /// </summary>
+    private string BaseQueryString => !string.IsNullOrEmpty(Credit)
+        ? $"/search?credit={Uri.EscapeDataString(Credit)}"
+        : $"/search?q={Uri.EscapeDataString(SearchTerm ?? string.Empty)}";
+
     public string BuildSearchQueryString(QueryRange queryRange)
     {
-        var query = $"/search?q={SearchTerm}";
+        var query = BaseQueryString;
 
         if (SearchResultsType != SearchResultsType.All)
             query += $"&t={SearchResultsType.ToString().ToLower()}";
@@ -66,7 +79,7 @@ public class SearchPagedResultSet : PagedResultSet<object>
 
     public string BuildSearchQueryString(QuerySortBy querySortBy)
     {
-        var query = $"/search?q={SearchTerm}";
+        var query = BaseQueryString;
 
         if (SearchResultsType != SearchResultsType.All)
             query += $"&t={SearchResultsType.ToString().ToLower()}";
@@ -84,7 +97,7 @@ public class SearchPagedResultSet : PagedResultSet<object>
 
     public string BuildSearchQueryString(SearchResultsType searchResultsType)
     {
-        var query = $"/search?q={SearchTerm}";
+        var query = BaseQueryString;
         query += $"&t={searchResultsType.ToString().ToLower()}";
 
         if (CurrentPage > 1)
@@ -101,7 +114,7 @@ public class SearchPagedResultSet : PagedResultSet<object>
 
     public string BuildSearchQueryString(int pageNumber)
     {
-        var query = $"/search?q={SearchTerm}";
+        var query = BaseQueryString;
         var paramz = new List<string>();
 
         if (SearchResultsType != SearchResultsType.All)

@@ -3,15 +3,24 @@
 @model SearchPagedResultSet
 @{
     var query = (string)ViewData["query"];
-    ViewData["Title"] = $"Search for {query}";
+    var credit = (string)ViewData["credit"];
+    ViewData["Title"] = credit != null ? $"Photos credited to {credit.Trim()}" : $"Search for {query}";
     var categoriesJson = Model.CategoryResults != null ? JsonConvert.SerializeObject(Model.CategoryResults.Select(c => new { c.Name }), Helpers.ScriptJsonSettings) : null;
     var galleriesJson = (string)ViewData["galleriesJson"];
     var imagesJson = (string)ViewData["imagesJson"];
 }
 <div class="text-center">
     <h1 class="page-title">Search Results</h1>
-    Showing search results for <b>@ViewData["query"]</b>
-    <div class="mt-2 text-muted">
+    @if (credit != null)
+    {
+        @* a credit search only finds photos, so there are no result types to choose between *@
+        <text>Showing photos credited to <b>@credit.Trim()</b></text>
+    }
+    else
+    {
+        <text>Showing search results for <b>@query</b></text>
+    }
+    <div class="mt-2 text-muted@(credit != null ? " d-none" : "")">
         <nav aria-label="...">
             <ul class="pagination pagination-sm justify-content-center">
                 <li class="page-item disabled">
