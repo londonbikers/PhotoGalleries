@@ -105,25 +105,32 @@
             </div>
         }
 
-        @if (!string.IsNullOrEmpty(Model.Credit))
-        {
-            <div class="photo-credit text-muted">
-                <i class="bi bi-camera" aria-hidden="true"></i>
-                @if (!Model.Credit.Contains('©'))
-                {
-                    <span class="sr-only">Credit:</span>
-                }
-                @* links to the photos with the same credit. a credit that has a link in it isn't linked again *@
-                @if (Model.Credit.Contains('<'))
-                {
-                    <span>@Helpers.SanitiseHtml(Model.Credit)</span>
-                }
-                else
-                {
-                    <a class="photo-credit-link" asp-controller="Search" asp-action="Index" asp-route-credit="@Model.Credit" title="More photos credited to @Model.Credit.Trim()">@Model.Credit.Trim()</a>
-                }
-            </div>
-        }
+        @* the credit and view count, side by side, wrapping onto two lines on narrow screens *@
+        <div class="photo-meta text-muted">
+            @if (!string.IsNullOrEmpty(Model.Credit))
+            {
+                <span class="photo-credit">
+                    <i class="bi bi-camera" aria-hidden="true"></i>
+                    @if (!Model.Credit.Contains('©'))
+                    {
+                        <span class="sr-only">Credit:</span>
+                    }
+                    @* links to the photos with the same credit. a credit that has a link in it isn't linked again *@
+                    @if (Model.Credit.Contains('<'))
+                    {
+                        <span>@Helpers.SanitiseHtml(Model.Credit)</span>
+                    }
+                    else
+                    {
+                        <a class="photo-credit-link" asp-controller="Search" asp-action="Index" asp-route-credit="@Model.Credit" title="More photos credited to @Model.Credit.Trim()">@Model.Credit.Trim()</a>
+                    }
+                </span>
+            }
+            <span class="photo-views">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+                @Model.Views.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) @(Model.Views == 1 ? "view" : "views")
+            </span>
+        </div>
 
     </div>
 
