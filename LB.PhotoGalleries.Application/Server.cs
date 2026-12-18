@@ -170,6 +170,10 @@ public class Server
         var createdFavouritesContainerResponse = await Database.CreateContainerIfNotExistsAsync(Constants.FavouritesContainerName, "/UserId");
         var createdFavouritesContainer = createdFavouritesContainerResponse.StatusCode == HttpStatusCode.Created;
         Log.Information("Server.InitialiseDatabaseAsync: Created favourites container? " + createdFavouritesContainer);
+
+        var createdFavouriteActivityContainerResponse = await Database.CreateContainerIfNotExistsAsync(Constants.FavouriteActivityContainerName, "/UserId");
+        var createdFavouriteActivityContainer = createdFavouriteActivityContainerResponse.StatusCode == HttpStatusCode.Created;
+        Log.Information("Server.InitialiseDatabaseAsync: Created favourite activity container? " + createdFavouriteActivityContainer);
     }
 
     /// <summary>

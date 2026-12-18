@@ -4,6 +4,7 @@
     ViewData["Title"] = $"User: {Model.Name}";
     var galleriesCount = (int)ViewData["galleriesCount"];
     var commentsCount = (int)ViewData["commentsCount"];
+    var favouritesCount = (int)ViewData["favouritesCount"];
     var message = (string)TempData["message"];
 }
 
@@ -44,7 +45,7 @@
             </dt>
             <dd class="col-sm-10">
                 <img src="@ViewData.Model.PictureHostedUrl" width="50" title="@ViewData.Model.Name" class="comment-user-pic rounded" />
-                <form asp-action="RemovePicture" asp-route-id="@Model.Id" method="post" class="d-inline-block" onsubmit="return confirm('Remove this user\'s picture? It won\'t come back when they next sign in, unless they change their picture.');">
+                <form asp-action="RemovePicture" asp-route-id="@Model.Id" method="post" class="d-inline-block" data-confirm="Remove this user's picture? It won't come back when they next sign in, unless they change their picture.">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Remove picture</button>
                 </form>
             </dd>
@@ -99,6 +100,13 @@
         </dt>
         <dd class="col-sm-10">
             <a asp-controller="Comments" asp-action="Index" asp-route-u="@Model.Id">@commentsCount</a>
+        </dd>
+
+        <dt class="col-sm-5">
+            Number of favourites
+        </dt>
+        <dd class="col-sm-10">
+            <a asp-controller="Favourites" asp-action="Index" asp-route-u="@Model.Id">@favouritesCount</a>
         </dd>
 
     </dl>

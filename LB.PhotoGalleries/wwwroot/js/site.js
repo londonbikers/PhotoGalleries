@@ -19,6 +19,18 @@ $(function() {
     }
 });
 
+// inline event handlers are blocked by the content security policy, so forms ask for these with data attributes instead:
+// data-confirm on a form asks before it's submitted, data-autosubmit on a select submits its form when it's changed
+$(document).on('submit', 'form[data-confirm]', function (e) {
+    if (!window.confirm($(this).data('confirm'))) {
+        e.preventDefault();
+    }
+});
+
+$(document).on('change', 'select[data-autosubmit]', function () {
+    this.form.submit();
+});
+
 // -- [ FUNCTIONS ]----------------------------------------------------------------------------------------
 
 function DoesBrowserSupportWebP() {

@@ -12,41 +12,40 @@
     @await Html.PartialAsync("_Favicons")
 </head>
 <body>
+    @{
+        // admin sections in the order they're most used. photographers can only manage galleries, so they only see those
+        var isAdministrator = User.IsInRole("Administrator");
+        var currentController = ViewContext.RouteData.Values["controller"] as string;
+        var sections = new List<(string Controller, string Label, bool AdministratorsOnly)>
+        {
+            ("Galleries", "Galleries", false),
+            ("Comments", "Comments", true),
+            ("Favourites", "Favourites", true),
+            ("Users", "Users", true),
+            ("Categories", "Categories", true)
+        };
+    }
     <header>
-        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-3 admin-navbar">
             <div class="container">
-                
-                <a class="navbar-brand" asp-area="Admin" asp-controller="Home" asp-action="Index"><img src="/img/londonbikers-photos.svg" title="LB Photos" alt="londonbikers.com logo" id="logo" /> <b>Admin</b></a>
+                <a class="navbar-brand" asp-area="Admin" asp-controller="Home" asp-action="Index"><img src="/img/londonbikers-photos.svg" title="LB Photos admin" alt="londonbikers.com logo" id="logo" /></a>
+                <span class="admin-badge">Admin</span>
 
-                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                @* outside the menu, so it's always visible. on wider screens it moves to the end of the header *@
+                <partial name="_UserMenu" model="true" />
+
+                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="adminNavbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex flex-sm-row-reverse">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Exit</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Categories" asp-action="Index">Categories</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Comments" asp-action="Index">Comments</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="Admin" asp-controller="Galleries" asp-action="Index">Galleries</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="SignOut">Sign Out</a>
-                        </li>
+                <div class="navbar-collapse collapse" id="adminNavbarCollapse">
+                    <ul class="navbar-nav mr-auto admin-nav">
+                        @foreach (var adminSection in sections.Where(s => isAdministrator || !s.AdministratorsOnly))
+                        {
+                            var isCurrent = string.Equals(adminSection.Controller, currentController, StringComparison.OrdinalIgnoreCase);
+                            <li class="nav-item@(isCurrent ? " active" : "")">
+                                <a class="nav-link" asp-area="Admin" asp-controller="@adminSection.Controller" asp-action="Index" aria-current="@(isCurrent ? "page" : null)">@adminSection.Label</a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>

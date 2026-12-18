@@ -7,6 +7,7 @@
         public static string ImagesContainerName => "Images";
         public static string CategoriesContainerName => "Categories";
         public static string FavouritesContainerName => "Favourites";
+        public static string FavouriteActivityContainerName => "FavouriteActivity";
 
         /// <summary>
         /// All categories go into a single partition due to the expected low volume of them.
