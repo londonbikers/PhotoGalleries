@@ -35,6 +35,7 @@ public class Server
     public UserServer Users { get; private set; }
     public CommentServer Comments { get; private set; }
     public HomepageServer Homepage { get; private set; }
+    public FavouriteServer Favourites { get; private set; }
 
     /// <summary>
     /// Provides access to application configuration data, i.e. connection strings.
@@ -59,7 +60,8 @@ public class Server
             Images = new ImageServer(),
             Users = new UserServer(),
             Comments = new CommentServer(),
-            Homepage = new HomepageServer()
+            Homepage = new HomepageServer(),
+            Favourites = new FavouriteServer()
         };
 
         Log.Information("Server constructed");
@@ -164,6 +166,10 @@ public class Server
         var createdUsersContainerResponse = await Database.CreateContainerIfNotExistsAsync(Constants.UsersContainerName, "/PartitionKey");
         var createdUsersContainer = createdUsersContainerResponse.StatusCode == HttpStatusCode.Created;
         Log.Information("Server.InitialiseDatabaseAsync: Created users container? " + createdUsersContainer);
+
+        var createdFavouritesContainerResponse = await Database.CreateContainerIfNotExistsAsync(Constants.FavouritesContainerName, "/UserId");
+        var createdFavouritesContainer = createdFavouritesContainerResponse.StatusCode == HttpStatusCode.Created;
+        Log.Information("Server.InitialiseDatabaseAsync: Created favourites container? " + createdFavouritesContainer);
     }
 
     /// <summary>

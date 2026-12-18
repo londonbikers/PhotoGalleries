@@ -41,7 +41,10 @@ public class ImagesController : Controller
         ViewData["category"] = Server.Instance.Categories.Categories.Single(c => c.Id == image.GalleryCategoryId);
 
         if (User.Identity is { IsAuthenticated: true })
+        {
             ViewData["user"] = await Server.Instance.Users.GetUserAsync(Helpers.GetUserId(User));
+            ViewData["isFavourite"] = await Server.Instance.Favourites.IsFavouriteAsync(Helpers.GetUserId(User), image.Id);
+        }
 
         // work out the previous image in the gallery for navigation purposes
         ViewData["previousImage"] = await Server.Instance.Images.GetPreviousImageInGalleryAsync(image);

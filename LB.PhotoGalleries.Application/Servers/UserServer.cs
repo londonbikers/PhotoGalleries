@@ -82,6 +82,9 @@ public class UserServer
         // delete their picture too, as it's their personal data
         await DeleteHostedPictureAsync(user);
 
+        // and their favourites
+        await Server.Instance.Favourites.DeleteUserFavouritesAsync(user.Id);
+
         // delete the user
         var container = Server.Instance.Database.GetContainer(Constants.UsersContainerName);
         var result = await container.DeleteItemAsync<User>(user.Id, new PartitionKey(user.PartitionKey));
