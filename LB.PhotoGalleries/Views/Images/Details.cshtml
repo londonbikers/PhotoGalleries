@@ -24,6 +24,7 @@
     var subscribeToCommentRepliesParam = user != null && imageUser?.CommunicationPreferences != null && imageUser.CommunicationPreferences.ReceiveCommentNotifications ? " checked=\"checked\"" : null;
     var userIsSubscribedToCommentReplies = user != null && Model.UserCommentSubscriptions.Contains(user.Id);
     var isFavourite = ViewData["isFavourite"] is true;
+    var favouriteCount = ViewData["favouriteCount"] as int? ?? 0;
 }
 
 <div class="container-max text-center">
@@ -145,6 +146,11 @@
             <span class="photo-views">
                 <i class="bi bi-eye" aria-hidden="true"></i>
                 @Model.Views.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) @(Model.Views == 1 ? "view" : "views")
+            </span>
+            @* only shown once someone has saved the photo. it follows the heart on the photo as it's tapped *@
+            <span class="photo-favourites" @Html.Raw(favouriteCount == 0 ? "style=\"display: none;\"" : "") data-bind="visible: FavouriteCount() > 0">
+                <i class="bi bi-heart" aria-hidden="true"></i>
+                <span data-bind="text: FavouriteCountText">@favouriteCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) @(favouriteCount == 1 ? "favourite" : "favourites")</span>
             </span>
         </div>
 
@@ -501,6 +507,8 @@
             // favourites: the heart changes straight away and changes back if saving fails
             self.IsSignedIn = @(User.Identity.IsAuthenticated ? "true" : "false");
             self.IsFavourite = ko.observable(@(isFavourite ? "true" : "false"));
+            self.FavouriteCount = ko.observable(@favouriteCount);
+            self.FavouriteCountText = ko.pureComputed(() => self.FavouriteCount().toLocaleString("en-GB") + (self.FavouriteCount() === 1 ? " favourite" : " favourites"));
             self.ShowSignInPrompt = ko.observable(false);
             self.HideSignInPrompt = () => self.ShowSignInPrompt(false);
             self.ToggleFavourite = function () {
@@ -511,12 +519,14 @@
 
                 const adding = !self.IsFavourite();
                 self.IsFavourite(adding);
+                self.FavouriteCount(Math.max(0, self.FavouriteCount() + (adding ? 1 : -1)));
                 $.ajax({
                     url: '/api/favourites?galleryId=@Model.GalleryId&imageId=@Model.Id',
                     type: adding ? 'POST' : 'DELETE'
                 }).fail(function (response) {
                     console.log("something went wrong when changing the favourite: " + response.status);
                     self.IsFavourite(!adding);
+                    self.FavouriteCount(Math.max(0, self.FavouriteCount() + (adding ? -1 : 1)));
                 });
             };
             $(document).on("keydown", e => { if (e.key === "Escape") self.HideSignInPrompt(); });

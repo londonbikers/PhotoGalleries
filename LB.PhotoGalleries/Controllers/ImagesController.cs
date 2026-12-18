@@ -46,6 +46,8 @@ public class ImagesController : Controller
             ViewData["isFavourite"] = await Server.Instance.Favourites.IsFavouriteAsync(Helpers.GetUserId(User), image.Id);
         }
 
+        ViewData["favouriteCount"] = await Server.Instance.Favourites.GetFavouriteCountAsync(image.Id);
+
         // work out the previous image in the gallery for navigation purposes
         ViewData["previousImage"] = await Server.Instance.Images.GetPreviousImageInGalleryAsync(image);
         ViewData["nextImage"] = await Server.Instance.Images.GetNextImageInGalleryAsync(image);

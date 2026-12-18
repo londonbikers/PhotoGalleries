@@ -81,6 +81,30 @@ public class FavouriteServer
     }
 
     /// <summary>
+    /// Returns how many users have saved a photo to their favourites. Favourites are partitioned by user, so this looks
+    /// across all of them, but it only reads the index for the photo's id.
+    /// </summary>
+    public async Task<int> GetFavouriteCountAsync(string imageId)
+    {
+        if (string.IsNullOrEmpty(imageId))
+            return 0;
+
+        var query = new QueryDefinition("SELECT VALUE COUNT(1) FROM c WHERE c.id = @imageId").WithParameter("@imageId", imageId);
+        using var iterator = GetContainer().GetItemQueryIterator<int>(query);
+        var count = 0;
+        double charge = 0;
+        while (iterator.HasMoreResults)
+        {
+            var response = await iterator.ReadNextAsync();
+            charge += response.RequestCharge;
+            count += response.Sum();
+        }
+
+        Log.Debug($"FavouriteServer.GetFavouriteCountAsync: {count} for image {imageId}. Request charge: {charge}");
+        return count;
+    }
+
+    /// <summary>
     /// Returns a page of a user's favourite photos, newest first by date saved or date taken. Photos that have been deleted
     /// since they were saved are removed from the user's favourites as they're found.
     /// </summary>
