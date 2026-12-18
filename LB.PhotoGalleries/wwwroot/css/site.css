@@ -141,6 +141,15 @@ header .nav-link {
     margin-bottom: .25rem;
 }
 
+/* photo credit: same size as the caption, muted, with a camera icon in place of "Credit:" */
+.photo-credit {
+    margin-top: .25rem;
+}
+
+    .photo-credit .bi {
+        margin-right: .3rem;
+    }
+
 .section-heading {
     font-size: 1.25rem;
     font-weight: 600;
