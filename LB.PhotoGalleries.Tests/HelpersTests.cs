@@ -71,4 +71,23 @@ public class HelpersTests
 
         Assert.Equal("https://photos.example.com/i/1/2/name", Helpers.GetAbsoluteUrl(config, path));
     }
+
+    [Theory]
+    [InlineData("1.0.0+9E914BC76205DBB8F072BB1B69263FE796F45FDB", "9e914bc76205dbb8f072bb1b69263fe796f45fdb")]
+    [InlineData("1.0.0+9e914bc", "9e914bc")]
+    [InlineData("1.0.0", null)]
+    [InlineData("1.0.0+", null)]
+    [InlineData("1.0.0+local-build", null)]
+    [InlineData(null, null)]
+    public void GetCommitHash_ReadsTheHashAfterThePlus(string? informationalVersion, string? expected)
+    {
+        Assert.Equal(expected, Helpers.GetCommitHash(informationalVersion));
+    }
+
+    [Fact]
+    public void DeployedCommit_IsTheCommitTheSiteWasBuiltFrom()
+    {
+        // test builds come from the same git checkout as the site, so the SDK stamps both with a commit
+        Assert.Matches("^[0-9a-f]{40}$", Helpers.DeployedCommit);
+    }
 }
