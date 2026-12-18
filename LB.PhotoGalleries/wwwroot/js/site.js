@@ -227,3 +227,66 @@ function FocusLinkedComment() {
 
 window.addEventListener("load", FocusLinkedComment);
 window.addEventListener("hashchange", FocusLinkedComment);
+
+// --[ THEME ]---------------------------------------------------------------------------------------------
+
+// the layout's head script sets the theme before the page draws: the visitor's choice if they've made one with the
+// toggle, otherwise their device's setting. this keeps the toggle in step and follows device changes until they choose.
+
+const _themeStorageKey = "theme";
+const _darkSchemeQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function GetStoredTheme() {
+    try {
+        const theme = localStorage.getItem(_themeStorageKey);
+        return theme === "light" || theme === "dark" ? theme : null;
+    } catch (e) {
+        // storage can be blocked, e.g. by privacy settings, in which case the device setting applies
+        return null;
+    }
+}
+
+function GetCurrentTheme() {
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function ApplyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    UpdateThemeToggle();
+}
+
+function UpdateThemeToggle() {
+    const toggle = document.getElementById("theme-toggle");
+    if (toggle === null)
+        return;
+
+    const isDark = GetCurrentTheme() === "dark";
+    const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("title", label);
+
+    const icon = toggle.querySelector("i");
+    icon.classList.toggle("bi-sun", isDark);
+    icon.classList.toggle("bi-moon", !isDark);
+}
+
+$(function () {
+    UpdateThemeToggle();
+
+    $("#theme-toggle").on("click", function () {
+        const theme = GetCurrentTheme() === "dark" ? "light" : "dark";
+        try {
+            localStorage.setItem(_themeStorageKey, theme);
+        } catch (e) {
+            // can't remember the choice, but still switch for this page
+        }
+        ApplyTheme(theme);
+    });
+
+    if (_darkSchemeQuery !== null) {
+        _darkSchemeQuery.addEventListener("change", function (e) {
+            if (GetStoredTheme() === null)
+                ApplyTheme(e.matches ? "dark" : "light");
+        });
+    }
+});

@@ -19,6 +19,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="color-scheme" content="light dark" />
+    @* pick the theme before anything is drawn, so a dark page doesn't flash white first. the visitor's choice from the
+       theme toggle wins (see site.js), otherwise follow their device's setting. *@
+    <script nonce="@Context.GetCspNonce()">
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem("theme"); } catch (e) { }
+            if (theme !== "light" && theme !== "dark")
+                theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
     @Html.AntiForgeryToken()
     <title>
         @if (ViewData["Title"] == null || (string)ViewData["Title"] == "Home")
@@ -43,6 +55,9 @@
         <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow mb-3 fixed-top">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index"><img src="/img/londonbikers-photos.svg" title="LB Photos" alt="londonbikers.com logo" id="logo" /></a>
+
+                @* outside the menu so it's always one tap away on phones. on wider screens it moves to the end of the header *@
+                <button type="button" id="theme-toggle" class="btn theme-toggle order-sm-last ml-auto ml-sm-2 mr-2 mr-sm-0" aria-label="Switch to dark mode" title="Switch to dark mode"><i class="bi bi-moon" aria-hidden="true"></i></button>
 
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -71,15 +86,15 @@
                          else
                          {
                             <li class="nav-item">
-                                <a class="btn btn-outline-primary btn" asp-controller="Home" asp-action="SignIn" asp-route-returnUrl="@Context.Request.Path">Sign In</a>
+                                <a class="btn btn-outline-primary navbar-signin" asp-controller="Home" asp-action="SignIn" asp-route-returnUrl="@Context.Request.Path">Sign In</a>
                             </li>
                          }
 
                     </ul>
 
-                    <form class="form-inline mt-2 mt-md-0" method="get" action="/search">
-                        <input class="form-control mr-sm-2" type="text" placeholder="Search" aria-label="Search" name="q">
-                        <button class="btn btn-outline-success my-2 my-sm-0" type="submit">Search</button>
+                    <form class="form-inline navbar-search" method="get" action="/search">
+                        <input class="form-control" type="text" placeholder="Search" aria-label="Search" name="q">
+                        <button class="btn btn-outline-success" type="submit">Search</button>
                     </form>
 
                 </div>
