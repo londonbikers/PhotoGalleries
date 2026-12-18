@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - master
+  # lets the deploy be run again from the Actions tab without pushing a change
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
