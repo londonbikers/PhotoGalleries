@@ -13,8 +13,8 @@
     <h1 class="page-title">Search Results</h1>
     @if (credit != null)
     {
-        @* a credit search only finds photos, so there are no result types to choose between *@
-        <text>Showing photos credited to <b>@credit.Trim()</b></text>
+        @* a credit search only finds photos, so there are no result types to choose between. the margin keeps the gap they'd leave *@
+        <p class="mb-3">Showing photos credited to <b>@credit.Trim()</b></p>
     }
     else
     {
