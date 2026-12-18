@@ -141,4 +141,36 @@ public class HelpersTests
         Assert.Null(Helpers.GetUserPictureUrl(blank));
         Assert.Null(Helpers.GetUserPictureUrl(null));
     }
+
+    [Theory]
+    [InlineData("One.\r\n\r\nTwo.", "One.", "Two.")]
+    [InlineData("One.\r\n \r\nTwo.\r\n\t\r\nThree.", "One.", "Two.\r\n\r\nThree.")]
+    [InlineData("One.\n\nTwo.", "One.", "Two.")]
+    [InlineData("One.\n\n\n\nTwo.", "One.", "Two.")]
+    [InlineData("One.\r\n\u00a0\r\nTwo.", "One.", "Two.")]
+    [InlineData("  One.  \r\n \r\n \r\n  Two.  \r\n\r\n", "One.", "Two.")]
+    public void Paragraphs_SplitOnBlankLines(string text, string first, string subsequent)
+    {
+        Assert.Equal(first, Helpers.GetFirstParagraph(text));
+        Assert.Equal(subsequent, Helpers.GetSubsequentParagraphs(text));
+    }
+
+    [Theory]
+    [InlineData("Just one paragraph.")]
+    [InlineData("A line\r\nand the next line, same paragraph.")]
+    public void Paragraphs_SingleParagraph(string text)
+    {
+        Assert.Equal(text, Helpers.GetFirstParagraph(text));
+        Assert.Null(Helpers.GetSubsequentParagraphs(text));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Paragraphs_NoText(string text)
+    {
+        Assert.Equal(text, Helpers.GetFirstParagraph(text));
+        Assert.Null(Helpers.GetSubsequentParagraphs(text));
+    }
 }

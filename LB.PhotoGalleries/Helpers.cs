@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 
 namespace LB.PhotoGalleries;
 
@@ -373,15 +374,22 @@ public class Helpers
     /// <summary>
     /// Breaks text up into paragraphs.
     /// </summary>
+    /// <summary>
+    /// A paragraph break: a line break followed by one or more blank lines. A blank line can hold spaces, tabs or
+    /// non-breaking spaces, as many descriptions imported from the old site do.
+    /// </summary>
+    private static readonly Regex ParagraphBreak = new(@"\r?\n(?:[ \t\u00a0]*\r?\n)+", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Splits text into its paragraphs, or returns null if it doesn't have more than one.
+    /// </summary>
     private static string[] GetParagraphs(string text)
     {
-        if (text.Contains("\r\n\r\n"))
-            return text.Split("\r\n\r\n", StringSplitOptions.RemoveEmptyEntries);
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
 
-        if (text.Contains("\n\n\n\n"))
-            return text.Split("\n\n\n\n", StringSplitOptions.RemoveEmptyEntries);
-
-        return null;
+        var paragraphs = ParagraphBreak.Split(text).Select(p => p.Trim()).Where(p => p.Length > 0).ToArray();
+        return paragraphs.Length > 1 ? paragraphs : null;
     }
     #endregion
 }
