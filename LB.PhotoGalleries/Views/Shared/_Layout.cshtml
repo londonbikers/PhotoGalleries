@@ -97,6 +97,10 @@
                 &copy; @DateTime.Now.Year - <a href="https://londonbikers.com/">londonbikers.com</a> -
                 <a asp-controller="Home" asp-action="Privacy">Privacy</a> -
                 <a asp-controller="Home" asp-action="About">About Us</a>
+                @if (Helpers.DeployedCommit != null)
+                {
+                    <text>- </text><a href="https://github.com/londonbikers/PhotoGalleries/commit/@Helpers.DeployedCommit" target="_blank" rel="noopener" title="The version of the site that's running">@Helpers.DeployedCommit[..7]</a>
+                }
                 <div id="footer-right" class="image-fade">
                     <a href="https://www.facebook.com/LondonBikersDotCom" target="_blank" rel="noopener"><img src="/img/facebook.svg" width="25" title="Follow us on Facebook" alt="Facebook logo" /></a>
                     <a href="https://twitter.com/londonbikers" target="_blank" rel="noopener"><img src="/img/twitter.svg" width="25" title="Follow us on Twitter" alt="Twitter logo" /></a>

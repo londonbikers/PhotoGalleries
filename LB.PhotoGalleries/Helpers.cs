@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.Claims;
 
 namespace LB.PhotoGalleries;
@@ -31,6 +32,25 @@ public class Helpers
     public static string CreateNewId()
     {
         return Guid.NewGuid().ToString().Replace("-", string.Empty);
+    }
+
+    /// <summary>
+    /// The git commit this build of the site was made from, or null if it isn't known.
+    /// The .NET SDK appends it to the informational version (e.g. 1.0.0+9e914bc7...) when building from a git checkout.
+    /// </summary>
+    public static string DeployedCommit { get; } = GetCommitHash(typeof(Helpers).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+
+    /// <summary>
+    /// Extracts the commit hash from an informational version such as 1.0.0+9e914bc76205dbb8f072bb1b69263fe796f45fdb.
+    /// </summary>
+    public static string GetCommitHash(string informationalVersion)
+    {
+        var plus = informationalVersion?.IndexOf('+') ?? -1;
+        if (plus < 0)
+            return null;
+
+        var hash = informationalVersion[(plus + 1)..];
+        return hash.Length >= 7 && hash.All(Uri.IsHexDigit) ? hash.ToLowerInvariant() : null;
     }
 
     /// <summary>
