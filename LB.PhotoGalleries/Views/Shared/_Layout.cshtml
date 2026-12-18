@@ -78,6 +78,7 @@
                         <div class="dropdown-menu dropdown-menu-right" aria-labelledby="user-menu-button">
                             <div class="dropdown-header user-menu-name">@userName</div>
                             <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Index"><i class="bi bi-person" aria-hidden="true"></i>Account</a>
+                            <a class="dropdown-item" asp-area="" asp-controller="Favourites" asp-action="Index"><i class="bi bi-heart" aria-hidden="true"></i>Favourites</a>
                             <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="EmailPreferences"><i class="bi bi-envelope" aria-hidden="true"></i>Email preferences</a>
                             @if (User.IsInRole("Administrator") || User.IsInRole("Photographer"))
                             {

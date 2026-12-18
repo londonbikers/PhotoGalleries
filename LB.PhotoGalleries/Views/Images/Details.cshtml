@@ -23,6 +23,7 @@
     var user = User.Identity.IsAuthenticated ? await Server.Instance.Users.GetUserAsync(userId) : null;
     var subscribeToCommentRepliesParam = user != null && imageUser?.CommunicationPreferences != null && imageUser.CommunicationPreferences.ReceiveCommentNotifications ? " checked=\"checked\"" : null;
     var userIsSubscribedToCommentReplies = user != null && Model.UserCommentSubscriptions.Contains(user.Id);
+    var isFavourite = ViewData["isFavourite"] is true;
 }
 
 <div class="container-max text-center">
@@ -70,6 +71,21 @@
                 </div>
             </div>
         </div>
+
+        @* save to favourites. signed out, it invites a sign-in instead *@
+        <button type="button" id="favourite-button" class="photo-favourite" data-bind="click: ToggleFavourite, css: { 'is-favourite': IsFavourite }, attr: { 'aria-pressed': IsFavourite() ? 'true' : 'false', 'aria-label': IsFavourite() ? 'Remove from favourites' : 'Add to favourites', title: IsFavourite() ? 'Remove from favourites' : 'Add to favourites' }">
+            <i class="bi bi-heart" aria-hidden="true"></i>
+            <i class="bi bi-heart-fill" aria-hidden="true"></i>
+        </button>
+        @if (!User.Identity.IsAuthenticated)
+        {
+            <div id="favourite-prompt" class="photo-favourite-prompt" role="dialog" aria-labelledby="favourite-prompt-title" data-bind="css: { 'is-open': ShowSignInPrompt }">
+                <div id="favourite-prompt-title" class="photo-favourite-prompt-title">Keep the photos you like</div>
+                <p>Sign in to save this photo to your favourites and find it again any time.</p>
+                <a class="btn btn-primary" asp-controller="Home" asp-action="SignIn" asp-route-returnUrl="@Context.Request.Path">Sign in</a>
+                <button type="button" class="btn btn-outline-secondary" data-bind="click: HideSignInPrompt">Not now</button>
+            </div>
+        }
     </div>
 
 </div>
@@ -481,6 +497,29 @@
                     console.log("something went wrong when deleting the comment: " + response);
                 });
             }
+
+            // favourites: the heart changes straight away and changes back if saving fails
+            self.IsSignedIn = @(User.Identity.IsAuthenticated ? "true" : "false");
+            self.IsFavourite = ko.observable(@(isFavourite ? "true" : "false"));
+            self.ShowSignInPrompt = ko.observable(false);
+            self.HideSignInPrompt = () => self.ShowSignInPrompt(false);
+            self.ToggleFavourite = function () {
+                if (!self.IsSignedIn) {
+                    self.ShowSignInPrompt(!self.ShowSignInPrompt());
+                    return;
+                }
+
+                const adding = !self.IsFavourite();
+                self.IsFavourite(adding);
+                $.ajax({
+                    url: '/api/favourites?galleryId=@Model.GalleryId&imageId=@Model.Id',
+                    type: adding ? 'POST' : 'DELETE'
+                }).fail(function (response) {
+                    console.log("something went wrong when changing the favourite: " + response.status);
+                    self.IsFavourite(!adding);
+                });
+            };
+            $(document).on("keydown", e => { if (e.key === "Escape") self.HideSignInPrompt(); });
 
             self.Unsubscribe = function() {
                 $.ajax({

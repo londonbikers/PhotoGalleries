@@ -1,0 +1,99 @@
+@using LB.PhotoGalleries.Models.Enums
+@model PagedResultSet<Image>
+@{
+    ViewData["Title"] = "Favourites";
+    var sortBy = (FavouriteSortBy)ViewData["sortBy"];
+    var imagesJson = Helpers.ToScriptJson(Model.Results.Select(i => new { i.Id, i.GalleryId, i.Name, i.Files }));
+
+    string PageUrl(FavouriteSortBy sort, int page)
+    {
+        var url = sort == FavouriteSortBy.DateTaken ? "/favourites?s=taken" : "/favourites";
+        if (page > 1)
+            url += (url.Contains('?') ? "&" : "?") + "p=" + page;
+        return url;
+    }
+}
+<div class="text-center">
+    <h1 class="page-title">Favourites</h1>
+    @if (Model.TotalResults > 0)
+    {
+        <p class="text-muted"><span data-bind="text: TotalText"></span> you've saved</p>
+        <ul class="pagination justify-content-center">
+            <li class="page-item disabled"><span class="page-link page-link-sm">Sort by</span></li>
+            <li class="page-item @(sortBy == FavouriteSortBy.DateSaved ? "active" : "")"><a href="@PageUrl(FavouriteSortBy.DateSaved, 1)" class="page-link page-link-sm">Date saved</a></li>
+            <li class="page-item @(sortBy == FavouriteSortBy.DateTaken ? "active" : "")"><a href="@PageUrl(FavouriteSortBy.DateTaken, 1)" class="page-link page-link-sm">Date taken</a></li>
+        </ul>
+    }
+</div>
+
+<div class="row mb-3 text-center" data-bind="foreach: Images">
+    <div class="col-md-4">
+        <div class="card mb-4 shadow-sm">
+            <div class="favourite-card-photo">
+                <a data-bind="attr: { href: window.GetImageUrl(GalleryId, Id, Name) }"><img data-bind="attr: { alt: Name, src: GetImageThumbnailUrl(Files, $element) }" class="img-fluid" /></a>
+                <button type="button" class="photo-favourite is-favourite" aria-pressed="true" data-bind="click: $root.Remove, attr: { 'aria-label': 'Remove ' + Name + ' from favourites' }" title="Remove from favourites">
+                    <i class="bi bi-heart" aria-hidden="true"></i>
+                    <i class="bi bi-heart-fill" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="card-body card-body-thin">
+                <span class="card-text" data-bind="text: Name"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* also shown once the last favourite on the page is removed *@
+<div class="text-center favourites-empty mt-4 mb-5" style="display: none;" data-bind="visible: Images().length === 0">
+    <i class="bi bi-heart" aria-hidden="true"></i>
+    <p class="lead mt-2 mb-1">No favourites yet</p>
+    <p class="text-muted">Tap the heart on any photo to keep it here.</p>
+    <a href="/#most-viewed" class="btn btn-outline-primary">See the most viewed photos</a>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Favourites pages" class="pb-3">
+        <ul class="pagination justify-content-center">
+            @if (Model.CurrentPage > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@PageUrl(sortBy, Model.CurrentPage - 1)">Previous</a></li>
+            }
+            <li class="page-item disabled"><span class="page-link">Page @Model.CurrentPage of @Model.TotalPages</span></li>
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <li class="page-item"><a class="page-link" href="@PageUrl(sortBy, Model.CurrentPage + 1)">Next</a></li>
+            }
+        </ul>
+    </nav>
+}
+
+@section Scripts
+{
+    <script src="~/lib/knockout/dist/knockout-3.5.1.js"></script>
+    <script nonce="@Context.GetCspNonce()">
+        function ViewModel() {
+            const self = this;
+            self.Images = ko.observableArray(@imagesJson);
+            self.Total = ko.observable(@Model.TotalResults);
+            self.TotalText = ko.pureComputed(() => self.Total().toLocaleString("en-GB") + (self.Total() === 1 ? " photo" : " photos"));
+
+            // the photo goes from the page straight away, and comes back if removing it fails
+            self.Remove = function (image) {
+                const index = self.Images.indexOf(image);
+                self.Images.remove(image);
+                self.Total(self.Total() - 1);
+                $.ajax({ url: `/api/favourites?imageId=${encodeURIComponent(image.Id)}`, type: 'DELETE' })
+                    .fail(function (response) {
+                        console.log("something went wrong when removing the favourite: " + response.status);
+                        self.Images.splice(index, 0, image);
+                        self.Total(self.Total() + 1);
+                    });
+            };
+        }
+
+        $(document).ready(function () {
+            ko.applyBindings(new ViewModel());
+        });
+    </script>
+}
