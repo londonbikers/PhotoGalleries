@@ -22,12 +22,8 @@
 <div class="text-center">
     <h1 class="page-title">@ViewData.Model.Name</h1>
     <div class="text-link text-left">
-        <p>
-            @firstParagraph @if (subsequentParagraphs.HasValue())
-            {
-                <span id="show-more">(<a href="#" data-bind="click: ToggleMoreDescription">see more</a>)</span>
-            }
-        </p>
+        @* text-format keeps the description's line breaks, so the paragraph is kept on one line here to avoid adding any *@
+        <p class="text-format">@firstParagraph@if (subsequentParagraphs.HasValue()){<text> </text><span id="show-more">(<a href="#" data-bind="click: ToggleMoreDescription">see more</a>)</span>}</p>
         @if (subsequentParagraphs.HasValue())
         {
             <p id="subsequent-paras" class="text-format" style="display: none;">@subsequentParagraphs <span id="show-less">(<a href="#" data-bind="click: ToggleMoreDescription">see less</a>)</span></p>}
