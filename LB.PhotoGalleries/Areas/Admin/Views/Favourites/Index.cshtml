@@ -31,21 +31,9 @@
     string UserName(Dictionary<string, User> users, string id) =>
         users.TryGetValue(id ?? string.Empty, out var user) ? user.Name : "Deleted user";
 
-    // a small cropped thumbnail, from the 800px file where there is one
-    static string ThumbnailUrl(Image image) => image.Files?.Spec800Id != null
-        ? $"/di800/{image.Files.Spec800Id}?w=112&h=76&mode=crop"
-        : $"/dio/{image.Files?.OriginalId}?w=112&h=76&mode=crop";
+    static string ThumbnailUrl(Image image) => LB.PhotoGalleries.Areas.Admin.AdminLookups.GetThumbnailUrl(image);
 
-    static string Ago(DateTime when)
-    {
-        var span = DateTime.UtcNow - when;
-        if (span.TotalMinutes < 1) return "Just now";
-        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
-        if (span.TotalHours < 24) return $"{(int)span.TotalHours} hr{((int)span.TotalHours == 1 ? "" : "s")} ago";
-        if (span.TotalDays < 2) return "Yesterday";
-        if (span.TotalDays < 7) return $"{(int)span.TotalDays} days ago";
-        return when.ToString("d MMM yyyy");
-    }
+    static string Ago(DateTime when) => LB.PhotoGalleries.Areas.Admin.AdminLookups.GetTimeAgo(when);
 }
 
 <h1>Favourites</h1>

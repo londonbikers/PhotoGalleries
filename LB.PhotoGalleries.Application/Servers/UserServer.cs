@@ -95,7 +95,8 @@ public class UserServer
 
     public async Task<User> GetUserAsync(string userId)
     {
-        if (!userId.HasValue())
+        // user ids are guids, and the partition key comes from one, so anything else can't be a user
+        if (!userId.HasValue() || !Guid.TryParse(userId, out _))
             return null;
 
         var container = Server.Instance.Database.GetContainer(Constants.UsersContainerName);

@@ -1,0 +1,105 @@
+@using LB.PhotoGalleries.Shared
+@using LB.PhotoGalleries.Areas.Admin
+@model PagedResultSet<Image>
+@{
+    var user = (User)ViewData["user"];
+    var galleries = (Dictionary<string, Gallery>)ViewData["galleries"];
+    ViewData["Title"] = $"Favourites: {user.Name}";
+    const int maxPagesToDisplayInNav = 6;
+    var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
+}
+
+@functions {
+    int PageSize => (int)ViewData["pageSize"];
+    int? PageSizeParam => PageSize == Helpers.DefaultAdminPageSize ? null : PageSize;
+
+    // builds a url for this list, leaving out any parameters that are at their default value
+    string PageUrl(int page) => Url.Action("Photos", new
+    {
+        u = ((User)ViewData["user"]).Id,
+        p = page > 1 ? page : (int?)null,
+        n = PageSizeParam
+    });
+}
+
+<nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
+    <ol class="admin-breadcrumb">
+        <li><a asp-controller="Users" asp-action="Index">Users</a></li>
+        <li><a asp-controller="Users" asp-action="Details" asp-route-id="@user.Id">@user.Name</a></li>
+        <li aria-current="page">Favourites</li>
+    </ol>
+</nav>
+
+<h1>@user.Name's favourites</h1>
+<p class="text-muted">
+    @Model.TotalResults.ToString("N0") @(Model.TotalResults == 1 ? "photo" : "photos") saved, newest first.
+    <a asp-action="Index" asp-route-u="@user.Id">See their saves and removals</a>
+</p>
+
+@if (Model.TotalResults == 0)
+{
+    <p class="text-muted">They haven't saved any photos.</p>
+}
+else
+{
+    <form asp-action="Photos" method="get">
+        <input type="hidden" name="u" value="@user.Id" />
+        <div class="form-row align-items-center">
+            <partial name="_PageSizeSelect" model="PageSize" />
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table admin-favourites">
+            <thead class="thead-dark">
+                <tr>
+                    <th scope="col">Photo</th>
+                    <th scope="col">Gallery</th>
+                    <th scope="col">Taken</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var image in Model.Results)
+                {
+                    var gallery = galleries.GetValueOrDefault(image.GalleryId ?? string.Empty);
+                    var taken = image.Metadata?.TakenDate ?? image.Created;
+                    <tr>
+                        <td>
+                            <a asp-area="" asp-controller="Images" asp-action="Details" asp-route-galleryId="@image.GalleryId" asp-route-imageId="@image.Id" asp-route-name="@Helpers.EncodeParamForUrl(image.Name ?? string.Empty)" class="admin-photo">
+                                <img src="@AdminLookups.GetThumbnailUrl(image)" class="admin-thumb" alt="" />
+                                <span>@(image.Name.HasValue() ? image.Name : "Untitled photo")</span>
+                            </a>
+                        </td>
+                        <td class="text-muted">@(gallery?.Name ?? "")</td>
+                        <td class="text-nowrap text-muted">@taken.ToString("d MMM yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Favourite pages">
+        <ul class="pagination justify-content-center">
+            @if (Model.CurrentPage > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@PageUrl(Model.CurrentPage - 1)">Previous</a></li>
+            }
+
+            @foreach (var pageNumber in pageNumbers)
+            {
+                <li class="page-item@(pageNumber == Model.CurrentPage ? " active" : "")"><a class="page-link" href="@PageUrl(pageNumber)">@pageNumber</a></li>
+            }
+
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <li class="page-item"><a class="page-link" href="@PageUrl(Model.CurrentPage + 1)">Next</a></li>
+            }
+            <li class="page-item disabled">
+                <span class="page-link">Page @Model.CurrentPage of @Model.TotalPages</span>
+            </li>
+        </ul>
+    </nav>
+}

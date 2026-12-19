@@ -1235,6 +1235,242 @@ img.image-fade, .image-fade img {
     white-space: nowrap;
 }
 
+/* admin pages that belong to another, e.g. a user's page: "Users / Jay". the nav rule at the top of this file sizes the
+   header and would make this as tall */
+.admin-breadcrumb-nav {
+    height: auto;
+}
+
+.admin-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 .75rem;
+    font-size: .875rem;
+    color: #6c757d;
+}
+
+    .admin-breadcrumb li + li::before {
+        content: "/";
+        padding: 0 .5rem;
+    }
+
+.admin-card {
+    background-color: #fff;
+    border: 1px solid rgba(0, 0, 0, .125);
+    border-radius: 10px;
+}
+
+/* admin user page: picture, name, details and actions across the top */
+.admin-profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+}
+
+.admin-profile-picture {
+    width: 84px;
+    height: 84px;
+    flex: none;
+    object-fit: cover;
+    font-size: 2rem;
+}
+
+.admin-profile-text {
+    flex: 1;
+    min-width: 0;
+}
+
+    .admin-profile-text h1 {
+        font-size: 1.875rem;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+.admin-profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    row-gap: .25rem;
+    list-style: none;
+    padding: 0;
+    margin: .25rem 0 0;
+    color: #6c757d;
+}
+
+    .admin-profile-meta li {
+        display: flex;
+        align-items: baseline;
+        min-width: 0;
+    }
+
+    .admin-profile-meta .bi {
+        flex: none;
+        margin-right: .4rem;
+    }
+
+    .admin-profile-meta a {
+        overflow-wrap: anywhere;
+    }
+
+.admin-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* on phones the details stack under the name and the actions go along the bottom */
+@media (max-width: 575px) {
+    .admin-profile {
+        align-items: flex-start;
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .admin-profile-picture {
+        width: 56px;
+        height: 56px;
+        font-size: 1.5rem;
+    }
+
+    .admin-profile-text h1 {
+        font-size: 1.5rem;
+    }
+
+    .admin-profile-meta {
+        flex-direction: column;
+    }
+
+    .admin-profile-actions {
+        flex-basis: 100%;
+    }
+}
+
+/* figures that link somewhere get a darker border on hover */
+.admin-stats-wide {
+    max-width: none;
+}
+
+a.admin-stat {
+    color: inherit;
+}
+
+    a.admin-stat:hover {
+        color: inherit;
+        border-color: #212529;
+    }
+
+        a.admin-stat:hover .admin-stat-value {
+            color: #ea1d25;
+        }
+
+/* a list's heading with "see all" links on the right */
+.admin-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    column-gap: 1rem;
+    margin-bottom: .5rem;
+}
+
+    .admin-section-heading h2 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .admin-section-heading a {
+        font-size: .875rem;
+    }
+
+.admin-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+    .admin-list li {
+        border-top: 1px solid #dee2e6;
+        padding: 9px 0;
+    }
+
+.admin-list-empty {
+    border-top: 1px solid #dee2e6;
+    padding-top: 9px;
+}
+
+/* long comments are cut to two lines; the full text is on the comments page */
+.admin-comment-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.admin-list .admin-activity-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0;
+}
+
+.admin-activity-photo {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-activity-when {
+    min-width: 5.5rem;
+    text-align: right;
+}
+
+.admin-technical {
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+}
+
+    .admin-technical summary {
+        font-weight: 600;
+    }
+
+    .admin-technical dl {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        column-gap: 1rem;
+        row-gap: .4rem;
+        margin: .75rem 0 0;
+        font-size: .875rem;
+    }
+
+    .admin-technical dt {
+        font-weight: 400;
+        color: #6c757d;
+    }
+
+    .admin-technical dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-technical code {
+        color: inherit;
+    }
+
+@media (max-width: 575px) {
+    .admin-technical dl {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-technical dd {
+        margin-bottom: .4rem;
+    }
+}
+
 /* dark theme ("charcoal")
 -------------------------------------------------- */
 /* the layout's head script sets data-theme on <html>: the visitor's choice from the toggle, otherwise their device's setting.

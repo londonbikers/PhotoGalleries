@@ -15,10 +15,22 @@ namespace LB.PhotoGalleries.Areas.Admin.Controllers
     [Authorize(Roles = "Administrator,Photographer")]
     public class GalleriesController : Controller
     {
-        // GET: /admin/galleries
-        public async Task<ActionResult> Index()
+        // GET: /admin/galleries, or /admin/galleries?u=userid&p=2&n=100 for the galleries one person created
+        public async Task<ActionResult> Index(string u, int p = 1, int? n = null)
         {
-            ViewData.Model = await Server.Instance.Galleries.GetLatestGalleriesAsync(50);
+            if (!u.HasValue())
+            {
+                ViewData.Model = await Server.Instance.Galleries.GetLatestGalleriesAsync(50);
+                return View();
+            }
+
+            var pageSize = Helpers.GetAdminPageSize(n);
+            var galleries = await Server.Instance.Galleries.GetUserGalleriesAsync(u, p, pageSize);
+            ViewData.Model = galleries.Results;
+            ViewData["userGalleries"] = galleries;
+            ViewData["user"] = await Server.Instance.Users.GetUserAsync(u);
+            ViewData["userId"] = u;
+            ViewData["pageSize"] = pageSize;
             return View();
         }
 
