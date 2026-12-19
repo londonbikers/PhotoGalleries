@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = $"Delete user: {Model.Name}";
     var error = (string)ViewData["error"];
-    var ownAccount = (bool)ViewData["ownAccount"];
+    var cannotDeleteReason = (string)ViewData["cannotDeleteReason"];
     var galleriesCount = (int) ViewData["galleriesCount"];
     var commentsCount = (int) ViewData["commentsCount"];
 }
@@ -16,10 +16,10 @@
     </div>
 }
 
-@if (ownAccount)
+@if (cannotDeleteReason != null)
 {
     <div class="alert alert-info" role="alert">
-        You cannot delete your own account
+        @cannotDeleteReason
     </div>
 }
 
@@ -89,7 +89,7 @@ Please note:
     </dl>
 
     <form asp-action="Delete">
-        @if (!ownAccount)
+        @if (cannotDeleteReason == null)
         {
             <input type="submit" value="Delete" class="btn btn-danger" /> <text>|</text>
         }
