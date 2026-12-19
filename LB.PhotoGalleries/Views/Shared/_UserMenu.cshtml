@@ -4,7 +4,8 @@
     var inAdmin = Model;
     var userName = Helpers.GetUserName(User);
     var userPicture = Helpers.GetUserPictureUrl(User);
-    var placement = inAdmin ? "order-lg-last ml-auto ml-lg-2 mr-2 mr-lg-0" : "order-sm-last mr-2 ml-sm-2 mr-sm-0";
+    // it follows the theme toggle in both headers. the site's header collapses below sm, the admin's below lg
+    var placement = inAdmin ? "order-lg-last mr-2 ml-lg-2 mr-lg-0" : "order-sm-last mr-2 ml-sm-2 mr-sm-0";
 }
 <div class="dropdown user-menu @placement">
     <button type="button" class="btn user-menu-button" id="user-menu-button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Your account menu" title="@userName">
