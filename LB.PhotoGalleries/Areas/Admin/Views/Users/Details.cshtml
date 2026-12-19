@@ -1,116 +1,181 @@
-﻿@using LB.PhotoGalleries.Shared
+﻿@using LB.PhotoGalleries.Application
+@using LB.PhotoGalleries.Shared
+@using LB.PhotoGalleries.Areas.Admin
+@using LB.PhotoGalleries.Models.Enums
 @model User
 @{
     ViewData["Title"] = $"User: {Model.Name}";
     var galleriesCount = (int)ViewData["galleriesCount"];
     var commentsCount = (int)ViewData["commentsCount"];
     var favouritesCount = (int)ViewData["favouritesCount"];
+    var latestComments = (List<CommentAdminStub>)ViewData["latestComments"];
+    var latestActivity = (List<FavouriteActivity>)ViewData["latestActivity"];
+    var activityImages = (Dictionary<string, Image>)ViewData["activityImages"];
     var message = (string)TempData["message"];
+    var commentEmails = Model.CommunicationPreferences.ReceiveCommentNotifications;
 }
 
-<h1>User Details</h1>
+<nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
+    <ol class="admin-breadcrumb">
+        <li><a asp-action="Index">Users</a></li>
+        <li aria-current="page">@Model.Name</li>
+    </ol>
+</nav>
 
 @if (message.HasValue())
 {
     <div class="alert alert-success" role="alert">@message</div>
 }
 
-<div>
-    <h4>User</h4>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.Id)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Id)
-        </dd>
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.Picture)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Picture)
-        </dd>
-        
-        @if (ViewData.Model.PictureHostedUrl.HasValue())
+<section class="admin-card admin-profile">
+    @if (Model.PictureHostedUrl.HasValue())
+    {
+        <img src="@Model.PictureHostedUrl" class="admin-profile-picture rounded-circle" alt="" />
+    }
+    else
+    {
+        <span class="admin-profile-picture user-avatar-initials rounded-circle avatar-tint-@Helpers.GetAvatarTint(Model.Id)" aria-hidden="true">@Helpers.GetInitial(Model.Name)</span>
+    }
+    <div class="admin-profile-text">
+        <h1>@Model.Name</h1>
+        <ul class="admin-profile-meta">
+            @if (Model.Email.HasValue())
+            {
+                <li><i class="bi bi-envelope" aria-hidden="true"></i><a href="mailto:@Model.Email">@Model.Email</a></li>
+            }
+            <li title="@Model.Created.ToString("dddd d MMMM yyyy, HH:mm") UTC"><i class="bi bi-calendar3" aria-hidden="true"></i>Joined @Model.Created.ToString("d MMMM yyyy")</li>
+            <li><i class="bi @(commentEmails ? "bi-bell" : "bi-bell-slash")" aria-hidden="true"></i>Comment emails @(commentEmails ? "on" : "off")</li>
+        </ul>
+    </div>
+    <div class="admin-profile-actions">
+        @if (Model.PictureHostedUrl.HasValue())
         {
-            <dt class="col-sm-5">
-                @Html.DisplayNameFor(model => model.PictureHostedUrl)
-            </dt>
-            <dd class="col-sm-10">
-                <img src="@ViewData.Model.PictureHostedUrl" width="50" title="@ViewData.Model.Name" class="comment-user-pic rounded" />
-                <form asp-action="RemovePicture" asp-route-id="@Model.Id" method="post" class="d-inline-block" data-confirm="Remove this user's picture? It won't come back when they next sign in, unless they change their picture.">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove picture</button>
-                </form>
-            </dd>
+            <form asp-action="RemovePicture" asp-route-id="@Model.Id" method="post" data-confirm="Remove this user's picture? It won't come back when they next sign in, unless they change their picture.">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Remove picture</button>
+            </form>
         }
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Delete user…</a>
+    </div>
+</section>
 
-        @if (ViewData.Model.RemovedPictureUrl.HasValue())
+<div class="admin-stats admin-stats-wide my-3">
+    <a class="admin-stat" asp-controller="Galleries" asp-action="Index" asp-route-u="@Model.Id">
+        <div class="admin-stat-value">@galleriesCount.ToString("N0")</div>
+        <div class="admin-stat-label">@(galleriesCount == 1 ? "gallery" : "galleries") created</div>
+    </a>
+    <a class="admin-stat" asp-controller="Comments" asp-action="Index" asp-route-u="@Model.Id">
+        <div class="admin-stat-value">@commentsCount.ToString("N0")</div>
+        <div class="admin-stat-label">@(commentsCount == 1 ? "comment" : "comments")</div>
+    </a>
+    <a class="admin-stat" asp-controller="Favourites" asp-action="Photos" asp-route-u="@Model.Id">
+        <div class="admin-stat-value">@favouritesCount.ToString("N0")</div>
+        <div class="admin-stat-label">@(favouritesCount == 1 ? "favourite" : "favourites")</div>
+    </a>
+</div>
+
+<div class="row">
+    <section class="col-lg-6 mb-4">
+        <div class="admin-section-heading">
+            <h2>Latest comments</h2>
+            @if (commentsCount > 0)
+            {
+                <a asp-controller="Comments" asp-action="Index" asp-route-u="@Model.Id">All @commentsCount.ToString("N0") @(commentsCount == 1 ? "comment" : "comments")</a>
+            }
+        </div>
+        @if (latestComments.Count == 0)
         {
-            <dt class="col-sm-5">
-                @Html.DisplayNameFor(model => model.RemovedPictureUrl)
-            </dt>
-            <dd class="col-sm-10">
-                @Html.DisplayFor(model => model.RemovedPictureUrl)
+            <p class="text-muted admin-list-empty">No comments.</p>
+        }
+        <ul class="admin-list">
+            @foreach (var comment in latestComments)
+            {
+                var categoryNameForUrl = Helpers.EncodeParamForUrl(Server.Instance.Categories.GetCategory(comment.GalleryCategoryId)?.Name ?? string.Empty);
+                <li>
+                    <div class="admin-comment-text">@comment.Text</div>
+                    <div class="small text-muted">
+                        on
+                        @if (comment.IsImageComment)
+                        {
+                            <a asp-area="" asp-controller="Images" asp-action="Details" asp-route-galleryId="@comment.GalleryId" asp-route-imageId="@comment.ImageId" asp-route-name="@Helpers.EncodeParamForUrl(comment.ImageName ?? string.Empty)" asp-fragment="c@(comment.Created.Ticks)">@(comment.ImageName.HasValue() ? comment.ImageName : "Untitled photo")</a>
+                        }
+                        else
+                        {
+                            <a asp-area="" asp-controller="Galleries" asp-action="Details" asp-route-categoryName="@categoryNameForUrl" asp-route-galleryId="@comment.GalleryId" asp-route-name="@Helpers.EncodeParamForUrl(comment.GalleryName ?? string.Empty)" asp-fragment="c@(comment.Created.Ticks)">@comment.GalleryName</a>
+                        }
+                        · <span title="@comment.Created.ToString("dddd d MMMM yyyy, HH:mm") UTC">@AdminLookups.GetTimeAgo(comment.Created)</span>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="col-lg-6 mb-4">
+        <div class="admin-section-heading">
+            <h2>Latest favourites activity</h2>
+            <span>
+                @if (favouritesCount > 0)
+                {
+                    <a asp-controller="Favourites" asp-action="Photos" asp-route-u="@Model.Id">All @favouritesCount.ToString("N0") @(favouritesCount == 1 ? "favourite" : "favourites")</a>
+                    @: ·
+                }
+                <a asp-controller="Favourites" asp-action="Index" asp-route-u="@Model.Id">All activity</a>
+            </span>
+        </div>
+        @if (latestActivity.Count == 0)
+        {
+            <p class="text-muted admin-list-empty">No saves or removals yet.</p>
+        }
+        <ul class="admin-list admin-favourites">
+            @foreach (var item in latestActivity)
+            {
+                var image = activityImages.GetValueOrDefault(item.ImageId ?? string.Empty);
+                var removed = item.Action == FavouriteAction.Removed;
+                <li class="admin-activity-row@(removed ? " is-removed" : "")">
+                    @if (image != null)
+                    {
+                        <a asp-area="" asp-controller="Images" asp-action="Details" asp-route-galleryId="@image.GalleryId" asp-route-imageId="@image.Id" asp-route-name="@Helpers.EncodeParamForUrl(image.Name ?? string.Empty)" class="admin-photo admin-activity-photo">
+                            <img src="@AdminLookups.GetThumbnailUrl(image)" class="admin-thumb" alt="" />
+                            <span class="admin-top-name">@(image.Name.HasValue() ? image.Name : "Untitled photo")</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted admin-activity-photo">Deleted photo</span>
+                    }
+                    <span class="admin-favourite-action text-nowrap">
+                        <i class="bi @(removed ? "bi-heart" : "bi-heart-fill")" aria-hidden="true"></i> @(removed ? "Removed" : "Saved")
+                    </span>
+                    <span class="small text-muted text-nowrap admin-activity-when" title="@item.Created.ToString("dddd d MMMM yyyy, HH:mm") UTC">@AdminLookups.GetTimeAgo(item.Created)</span>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+<details class="admin-card admin-technical">
+    <summary>Technical details</summary>
+    <dl>
+        <dt>Id</dt>
+        <dd><code>@Model.Id</code></dd>
+        <dt>Partition key</dt>
+        <dd><code>@Model.PartitionKey</code></dd>
+        @if (Model.LegacyApolloId.HasValue())
+        {
+            <dt>Legacy Apollo id</dt>
+            <dd><code>@Model.LegacyApolloId</code></dd>
+        }
+        @if (Model.Picture.HasValue())
+        {
+            <dt>Picture from sign-in</dt>
+            <dd><a href="@Model.Picture" rel="noopener noreferrer" target="_blank">@Model.Picture</a></dd>
+        }
+        @if (Model.RemovedPictureUrl.HasValue())
+        {
+            <dt>Removed picture</dt>
+            <dd>
+                <a href="@Model.RemovedPictureUrl" rel="noopener noreferrer" target="_blank">@Model.RemovedPictureUrl</a>
                 <div class="small text-muted">Removed by an admin. Won't be used again unless they change their picture.</div>
             </dd>
         }
-
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.Email)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Email)
-        </dd>
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.PartitionKey)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.PartitionKey)
-        </dd>
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.Created)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Created)
-        </dd>
-        
-        <dt class="col-sm-5">
-            @Html.DisplayNameFor(model => model.LegacyApolloId)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.LegacyApolloId)
-        </dd>
-
-        <dt class="col-sm-5">
-            Number of galleries
-        </dt>
-        <dd class="col-sm-10">
-            @galleriesCount
-        </dd>
-
-        <dt class="col-sm-5">
-            Number of comments
-        </dt>
-        <dd class="col-sm-10">
-            <a asp-controller="Comments" asp-action="Index" asp-route-u="@Model.Id">@commentsCount</a>
-        </dd>
-
-        <dt class="col-sm-5">
-            Number of favourites
-        </dt>
-        <dd class="col-sm-10">
-            <a asp-controller="Favourites" asp-action="Index" asp-route-u="@Model.Id">@favouritesCount</a>
-        </dd>
-
     </dl>
-</div>
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
+</details>

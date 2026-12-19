@@ -14,6 +14,9 @@ namespace LB.PhotoGalleries.Areas.Admin.Controllers
     [Authorize(Roles = "Administrator")]
     public class UsersController : Controller
     {
+        // how many of a person's latest comments and favourites activity their page shows
+        private const int LatestItemsCount = 5;
+
         // GET: /admin/users?q=search&s=name&d=asc&p=2&n=100
         public async Task<ActionResult> Index(string q, string s, string d, int p = 1, int? n = null)
         {
@@ -41,10 +44,24 @@ namespace LB.PhotoGalleries.Areas.Admin.Controllers
         public async Task<ActionResult> Details(string id)
         {
             var user = await Server.Instance.Users.GetUserAsync(id);
+            if (user == null)
+                return NotFound();
+
+            var galleriesTask = Server.Instance.Users.GetUserGalleryCountAsync(user);
+            var commentsTask = Server.Instance.Users.GetUserCommentCountAsync(user);
+            var favouritesTask = Server.Instance.Favourites.GetUserFavouriteCountAsync(user.Id);
+            var latestCommentsTask = Server.Instance.Comments.GetCommentsAsync(null, user.Id, 1, LatestItemsCount);
+            var latestActivityTask = Server.Instance.Favourites.GetActivityAsync(null, user.Id, 1, LatestItemsCount);
+            await Task.WhenAll(galleriesTask, commentsTask, favouritesTask, latestCommentsTask, latestActivityTask);
+
+            var latestActivity = latestActivityTask.Result.Results;
             ViewData.Model = user;
-            ViewData["galleriesCount"] = await Server.Instance.Users.GetUserGalleryCountAsync(user);
-            ViewData["commentsCount"] = await Server.Instance.Users.GetUserCommentCountAsync(user);
-            ViewData["favouritesCount"] = await Server.Instance.Favourites.GetUserFavouriteCountAsync(user.Id);
+            ViewData["galleriesCount"] = galleriesTask.Result;
+            ViewData["commentsCount"] = commentsTask.Result;
+            ViewData["favouritesCount"] = favouritesTask.Result;
+            ViewData["latestComments"] = latestCommentsTask.Result.Results;
+            ViewData["latestActivity"] = latestActivity;
+            ViewData["activityImages"] = await AdminLookups.GetImagesAsync(latestActivity.Select(a => (a.GalleryId, a.ImageId)));
             return View();
         }
 

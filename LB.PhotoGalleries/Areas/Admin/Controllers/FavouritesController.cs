@@ -3,11 +3,8 @@ using LB.PhotoGalleries.Models;
 using LB.PhotoGalleries.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Azure.Cosmos;
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 
 namespace LB.PhotoGalleries.Areas.Admin.Controllers;
@@ -42,12 +39,12 @@ public class FavouritesController : Controller
         var mostFavourited = mostFavouritedTask.Result;
 
         // the photos, galleries and people the page mentions, each read once
-        var images = await GetImagesAsync(activity.Results.Select(x => (x.GalleryId, x.ImageId)).Concat(mostFavourited.Select(x => (x.GalleryId, x.ImageId))));
+        var images = await AdminLookups.GetImagesAsync(activity.Results.Select(x => (x.GalleryId, x.ImageId)).Concat(mostFavourited.Select(x => (x.GalleryId, x.ImageId))));
         var userIds = activity.Results.Select(x => x.UserId).Append(u).Where(id => id != null).Distinct().ToList();
 
         ViewData.Model = activity;
         ViewData["images"] = images;
-        ViewData["galleries"] = await GetGalleriesAsync(images.Values);
+        ViewData["galleries"] = await AdminLookups.GetGalleriesAsync(images.Values);
         ViewData["users"] = (await Server.Instance.Users.GetUsersByIdsAsync(userIds)).ToDictionary(user => user.Id);
         ViewData["mostFavourited"] = mostFavourited;
         ViewData["totalFavourites"] = totalTask.Result;
@@ -59,34 +56,20 @@ public class FavouritesController : Controller
         return View();
     }
 
-    /// <summary>
-    /// Reads each photo once. Photos that have since been deleted are left out.
-    /// </summary>
-    private static async Task<Dictionary<string, Image>> GetImagesAsync(IEnumerable<(string GalleryId, string ImageId)> ids)
+    // GET: /admin/favourites/photos?u=userid&p=2&n=100
+    // the photos a person has saved to their favourites right now, newest saved first
+    public async Task<ActionResult> Photos(string u, int p = 1, int? n = null)
     {
-        var distinctIds = ids.Distinct().ToList();
-        var images = await Task.WhenAll(distinctIds.Select(id => Server.Instance.Images.GetImageAsync(id.GalleryId, id.ImageId)));
-        return images.Where(image => image != null).GroupBy(image => image.Id).ToDictionary(g => g.Key, g => g.First());
-    }
+        var user = await Server.Instance.Users.GetUserAsync(u);
+        if (user == null)
+            return NotFound();
 
-    /// <summary>
-    /// Reads the galleries the photos are in, once each, for showing gallery names. Galleries that can't be found are left out.
-    /// </summary>
-    private static async Task<Dictionary<string, Gallery>> GetGalleriesAsync(IEnumerable<Image> images)
-    {
-        var ids = images.Select(image => (image.GalleryCategoryId, image.GalleryId)).Distinct().ToList();
-        var galleries = await Task.WhenAll(ids.Select(async id =>
-        {
-            try
-            {
-                return await Server.Instance.Galleries.GetGalleryAsync(id.GalleryCategoryId, id.GalleryId);
-            }
-            catch (CosmosException e) when (e.StatusCode == HttpStatusCode.NotFound)
-            {
-                return null;
-            }
-        }));
-
-        return galleries.Where(gallery => gallery != null).GroupBy(gallery => gallery.Id).ToDictionary(g => g.Key, g => g.First());
+        var pageSize = Helpers.GetAdminPageSize(n);
+        var images = await Server.Instance.Favourites.GetFavouriteImagesAsync(user.Id, FavouriteSortBy.DateSaved, p, pageSize);
+        ViewData.Model = images;
+        ViewData["user"] = user;
+        ViewData["galleries"] = await AdminLookups.GetGalleriesAsync(images.Results);
+        ViewData["pageSize"] = pageSize;
+        return View();
     }
 }

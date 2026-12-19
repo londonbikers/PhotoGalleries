@@ -2,6 +2,26 @@
 @model IEnumerable<GalleryAdminStub>
 @{
     ViewData["Title"] = "Admin: Galleries";
+
+    // set when listing the galleries one person created
+    var userGalleries = ViewData["userGalleries"] as PagedResultSet<GalleryAdminStub>;
+    var filterUser = ViewData["user"] as User;
+    var filterUserId = ViewData["userId"] as string;
+    var filterPageSize = ViewData["pageSize"] as int? ?? Helpers.DefaultAdminPageSize;
+}
+
+@functions {
+    // builds a url for one person's galleries, leaving out any parameters that are at their default value
+    string UserPageUrl(int page)
+    {
+        var pageSize = (int)ViewData["pageSize"];
+        return Url.Action("Index", new
+        {
+            u = (string)ViewData["userId"],
+            p = page > 1 ? page : (int?)null,
+            n = pageSize == Helpers.DefaultAdminPageSize ? (int?)null : pageSize
+        });
+    }
 }
 
 <div class="text-center">
@@ -38,6 +58,29 @@
     </form>
 </div>
 
+@if (userGalleries != null)
+{
+    <form asp-action="Index" method="get">
+        <input type="hidden" name="u" value="@filterUserId" />
+        <div class="form-row align-items-center">
+            <div class="col-auto mb-2">
+                Showing galleries created by
+                @if (filterUser != null)
+                {
+                    <a asp-controller="Users" asp-action="Details" asp-route-id="@filterUser.Id">@filterUser.Name</a>
+                }
+                else
+                {
+                    <span class="text-muted">a deleted user</span>
+                }
+                (@userGalleries.TotalResults.ToString("N0")).
+                <a asp-action="Index">Show all galleries</a>
+            </div>
+            <partial name="_PageSizeSelect" model="filterPageSize" />
+        </div>
+    </form>
+}
+
 <table class="table">
     <thead class="thead-dark">
     <tr>
@@ -53,7 +96,7 @@
     @if (Model == null || !Model.Any())
     {
         <tr>
-            <td colspan="6" class="text-center">No galleries to show. Create the first using the link above!</td>
+            <td colspan="6" class="text-center">@(userGalleries != null ? "This person hasn't created any galleries." : "No galleries to show. Create the first using the link above!")</td>
         </tr>
     }
     else
@@ -72,6 +115,32 @@
 
     </tbody>
 </table>
+
+@if (userGalleries != null && userGalleries.TotalPages > 1)
+{
+    var pageNumbers = userGalleries.GetNavigationPageNumbers(Math.Min(userGalleries.TotalPages, 6));
+    <nav aria-label="Gallery pages">
+        <ul class="pagination justify-content-center">
+            @if (userGalleries.CurrentPage > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@UserPageUrl(userGalleries.CurrentPage - 1)">Previous</a></li>
+            }
+
+            @foreach (var pageNumber in pageNumbers)
+            {
+                <li class="page-item@(pageNumber == userGalleries.CurrentPage ? " active" : "")"><a class="page-link" href="@UserPageUrl(pageNumber)">@pageNumber</a></li>
+            }
+
+            @if (userGalleries.CurrentPage < userGalleries.TotalPages)
+            {
+                <li class="page-item"><a class="page-link" href="@UserPageUrl(userGalleries.CurrentPage + 1)">Next</a></li>
+            }
+            <li class="page-item disabled">
+                <span class="page-link">Page @userGalleries.CurrentPage of @userGalleries.TotalPages</span>
+            </li>
+        </ul>
+    </nav>
+}
 
 @if (User.IsInRole(Roles.Administrator.ToString()))
 {

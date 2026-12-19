@@ -153,6 +153,29 @@ public class GalleryServer
         return await GetGalleryStubsByQueryAsync(queryDefinition);
     }
 
+    /// <summary>
+    /// Returns a page of the galleries a user has created, newest first, for the admin area.
+    /// </summary>
+    public async Task<PagedResultSet<GalleryAdminStub>> GetUserGalleriesAsync(string userId, int page, int pageSize)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(userId);
+
+        var result = new PagedResultSet<GalleryAdminStub> { PageSize = pageSize, CurrentPage = 1 };
+        var countQuery = new QueryDefinition("SELECT VALUE COUNT(1) FROM c WHERE c.CreatedByUserId = @userId").WithParameter("@userId", userId);
+        result.TotalResults = await GetGalleriesScalarByQueryAsync(countQuery);
+        if (result.TotalResults == 0)
+            return result;
+
+        // don't let admins ask for a page that doesn't exist
+        result.CurrentPage = Math.Clamp(page, 1, result.TotalPages);
+        var query = new QueryDefinition("SELECT c.id, c.CategoryId, c.Name, c.Active, c.Created FROM c WHERE c.CreatedByUserId = @userId ORDER BY c.Created DESC OFFSET @offset LIMIT @limit")
+            .WithParameter("@userId", userId)
+            .WithParameter("@offset", (result.CurrentPage - 1) * pageSize)
+            .WithParameter("@limit", pageSize);
+        result.Results = await GetGalleryStubsByQueryAsync(query);
+        return result;
+    }
+
     public async Task<List<Gallery>> GetLatestActiveGalleriesAsync(int maxResults)
     {
         // limit the results to avoid putting excessive strain on the database and from incurring unnecessary charges
