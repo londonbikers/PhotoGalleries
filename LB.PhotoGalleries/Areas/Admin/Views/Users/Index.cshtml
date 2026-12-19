@@ -6,6 +6,8 @@
     ViewData["Title"] = "Users Admin";
     var commentCounts = (Dictionary<string, int>)ViewData["commentCounts"];
     var searchString = (string)ViewData["searchString"];
+    // admins can't delete themselves or protected accounts, so those rows have no delete button
+    var undeletableUserIds = (HashSet<string>)ViewData["undeletableUserIds"];
     const int maxPagesToDisplayInNav = 6;
     var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
 }
@@ -95,7 +97,12 @@
                 <td title="@item.Created.ToString("dddd d MMMM yyyy, HH:mm")">@item.Created.ToString("d MMM yyyy")</td>
                 <td><a asp-controller="Comments" asp-action="Index" asp-route-u="@item.Id">@commentCounts.GetValueOrDefault(item.Id).ToString("N0")</a></td>
                 <td>@Html.ActionLink("Details", "Details", new {item.Id}, new {@class = "btn btn-sm btn-outline-secondary"})</td>
-                <td>@Html.ActionLink("Delete", "Delete", new {item.Id}, new { @class = "btn btn-sm btn-outline-danger" })</td>
+                <td>
+                    @if (!undeletableUserIds.Contains(item.Id))
+                    {
+                        @Html.ActionLink("Delete", "Delete", new {item.Id}, new { @class = "btn btn-sm btn-outline-danger" })
+                    }
+                </td>
             </tr>
         }
     </tbody>

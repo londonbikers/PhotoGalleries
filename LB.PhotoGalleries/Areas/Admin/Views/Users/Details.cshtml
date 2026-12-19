@@ -13,6 +13,7 @@
     var activityImages = (Dictionary<string, Image>)ViewData["activityImages"];
     var message = (string)TempData["message"];
     var commentEmails = Model.CommunicationPreferences.ReceiveCommentNotifications;
+    var canDelete = (bool)ViewData["canDelete"];
 }
 
 <nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
@@ -54,7 +55,11 @@
                 <button type="submit" class="btn btn-sm btn-outline-secondary">Remove picture</button>
             </form>
         }
-        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Delete user…</a>
+        @* admins can't delete themselves or protected accounts *@
+        @if (canDelete)
+        {
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Delete user…</a>
+        }
     </div>
 </section>
 
