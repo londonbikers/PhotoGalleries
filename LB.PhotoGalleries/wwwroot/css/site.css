@@ -1474,7 +1474,7 @@ a.admin-stat {
 /* dark theme ("charcoal")
 -------------------------------------------------- */
 /* the layout's head script sets data-theme on <html>: the visitor's choice from the toggle, otherwise their device's setting.
-   light is the default look above; this block only overrides colours. the admin area doesn't set data-theme, so it stays light. */
+   light is the default look above; this block only overrides colours. the admin area shares the theme and the choice. */
 html[data-theme="light"] {
     color-scheme: light;
 }
@@ -1802,4 +1802,161 @@ html[data-theme="dark"] {
     /* homepage */
     html[data-theme="dark"] .home-year:hover {
         border-color: #e6e6e6;
+    }
+
+    /* admin: tables, selects, the gallery editor's tabs, uploader and tag inputs, and admin's own cards */
+    html[data-theme="dark"] .table {
+        color: #e6e6e6;
+    }
+
+        html[data-theme="dark"] .table td,
+        html[data-theme="dark"] .table th,
+        html[data-theme="dark"] .table thead th {
+            border-color: #2f2f2f;
+        }
+
+        html[data-theme="dark"] .table .thead-dark th {
+            background-color: #262626;
+            border-color: #333;
+        }
+
+    html[data-theme="dark"] .custom-select {
+        background-color: #1e1e1e;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5' viewBox='0 0 4 5'%3e%3cpath fill='%23e6e6e6' d='M2 0L0 2h4zm0 5L0 3h4z'/%3e%3c/svg%3e");
+        border-color: #3a3a3a;
+        color: #e6e6e6;
+    }
+
+        html[data-theme="dark"] .custom-select:focus {
+            border-color: #7cb4ff;
+        }
+
+    html[data-theme="dark"] .custom-file-label {
+        background-color: #1e1e1e;
+        border-color: #3a3a3a;
+        color: #e6e6e6;
+    }
+
+        html[data-theme="dark"] .custom-file-label::after {
+            background-color: #2a2a2a;
+            color: #e6e6e6;
+        }
+
+    html[data-theme="dark"] .img-thumbnail {
+        background-color: #1e1e1e;
+        border-color: #2f2f2f;
+    }
+
+    html[data-theme="dark"] .nav-tabs {
+        border-bottom-color: #2f2f2f;
+    }
+
+        html[data-theme="dark"] .nav-tabs .nav-link:hover {
+            border-color: #2f2f2f #2f2f2f transparent;
+        }
+
+        html[data-theme="dark"] .nav-tabs .nav-link.active {
+            background-color: #1e1e1e;
+            border-color: #2f2f2f #2f2f2f #1e1e1e;
+            color: #e6e6e6;
+        }
+
+    html[data-theme="dark"] .dropzone {
+        background-color: #1e1e1e;
+        border-color: #3a3a3a;
+    }
+
+        html[data-theme="dark"] .dropzone .dz-message {
+            color: #a3a3a3;
+        }
+
+    html[data-theme="dark"] .bootstrap-tagsinput {
+        background-color: #1e1e1e;
+        border-color: #3a3a3a;
+        box-shadow: none;
+        color: #e6e6e6;
+    }
+
+        html[data-theme="dark"] .bootstrap-tagsinput input {
+            color: #e6e6e6;
+        }
+
+    html[data-theme="dark"] .btn-outline-secondary {
+        color: #c8c8c8;
+        border-color: #4a4a4a;
+    }
+
+        html[data-theme="dark"] .btn-outline-secondary:hover,
+        html[data-theme="dark"] .btn-outline-secondary:not(:disabled):not(.disabled):active {
+            color: #fff;
+            background-color: #2a2a2a;
+            border-color: #6a6a6a;
+        }
+
+    html[data-theme="dark"] .btn-outline-danger {
+        color: #ff6b75;
+        border-color: #ff6b75;
+    }
+
+        html[data-theme="dark"] .btn-outline-danger:hover,
+        html[data-theme="dark"] .btn-outline-danger:not(:disabled):not(.disabled):active {
+            color: #fff;
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+
+    html[data-theme="dark"] .admin-badge {
+        background-color: #e6e6e6;
+        color: #121212;
+    }
+
+    html[data-theme="dark"] .admin-nav .active .nav-link {
+        color: #fff !important;
+    }
+
+    @media (min-width: 992px) {
+        html[data-theme="dark"] .admin-nav .active .nav-link {
+            box-shadow: inset 0 -3px 0 #e6e6e6;
+        }
+    }
+
+    @media (max-width: 991px) {
+        html[data-theme="dark"] .admin-nav .active .nav-link {
+            box-shadow: inset 3px 0 0 #e6e6e6;
+        }
+    }
+
+    html[data-theme="dark"] .admin-card,
+    html[data-theme="dark"] .admin-stat {
+        background-color: #1e1e1e;
+        border-color: #2f2f2f;
+    }
+
+        html[data-theme="dark"] a.admin-stat:hover {
+            border-color: #e6e6e6;
+        }
+
+            html[data-theme="dark"] a.admin-stat:hover .admin-stat-value {
+                color: #ff5a60;
+            }
+
+    html[data-theme="dark"] .admin-breadcrumb,
+    html[data-theme="dark"] .admin-stat-label,
+    html[data-theme="dark"] .admin-profile-meta,
+    html[data-theme="dark"] .admin-technical dt {
+        color: #a3a3a3;
+    }
+
+    html[data-theme="dark"] .admin-list li,
+    html[data-theme="dark"] .admin-list-empty,
+    html[data-theme="dark"] .admin-top-favourites li {
+        border-top-color: #2f2f2f;
+    }
+
+    html[data-theme="dark"] .admin-favourite-action {
+        color: #ff5a60;
+    }
+
+    html[data-theme="dark"] .admin-favourites .is-removed .admin-favourite-action {
+        color: #a3a3a3;
     }

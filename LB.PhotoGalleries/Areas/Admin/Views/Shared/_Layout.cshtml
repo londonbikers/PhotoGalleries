@@ -3,6 +3,17 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    @* pick the theme before anything is drawn, the same way as the site, so the choice carries across both *@
+    <script nonce="@Context.GetCspNonce()">
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem("theme"); } catch (e) { }
+            if (theme !== "light" && theme !== "dark")
+                theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
     @Html.AntiForgeryToken()
     <title>@ViewData["Title"] - Admin</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" integrity="sha384-JcKb8q3iqJ61gNV9KGb8thSsNjpSL0n8PARn9HuZOnIxN0hoP+VmmDGMN5t9UJ0Z" crossorigin="anonymous">
@@ -31,7 +42,8 @@
                 <a class="navbar-brand" asp-area="Admin" asp-controller="Home" asp-action="Index"><img src="/img/londonbikers-photos.svg" title="LB Photos admin" alt="londonbikers.com logo" id="logo" /></a>
                 <span class="admin-badge">Admin</span>
 
-                @* outside the menu, so it's always visible. on wider screens it moves to the end of the header *@
+                @* outside the menu, so they're always visible. on wider screens they move to the end of the header *@
+                <button type="button" id="theme-toggle" class="btn theme-toggle order-lg-last ml-auto ml-lg-2 mr-2 mr-lg-0" aria-label="Switch to dark mode" title="Switch to dark mode"><i class="bi bi-moon" aria-hidden="true"></i></button>
                 <partial name="_UserMenu" model="true" />
 
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="adminNavbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
