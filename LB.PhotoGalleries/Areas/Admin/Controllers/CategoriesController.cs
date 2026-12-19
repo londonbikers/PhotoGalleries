@@ -13,10 +13,16 @@ namespace LB.PhotoGalleries.Areas.Admin.Controllers
     [Authorize(Roles = "Administrator")]
     public class CategoriesController : Controller
     {
-        // GET: /admin/categories
-        public ActionResult Index()
+        // GET: /admin/categories?d=desc
+        // sorted by name, a to z unless d is "desc"
+        public ActionResult Index(string d)
         {
-            ViewData.Model = Server.Instance.Categories.Categories;
+            var descending = d == "desc";
+            var categories = Server.Instance.Categories.Categories;
+            ViewData.Model = descending
+                ? categories.OrderByDescending(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList()
+                : categories.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            ViewData["descending"] = descending;
             return View();
         }
 

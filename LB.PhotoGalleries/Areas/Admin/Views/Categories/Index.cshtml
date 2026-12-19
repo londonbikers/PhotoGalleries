@@ -1,6 +1,7 @@
 ﻿@model IEnumerable<Category>
 @{
     ViewData["Title"] = "Categories Admin";
+    var descending = (bool)ViewData["descending"];
 }
 
 <div class="text-center">
@@ -8,15 +9,17 @@
     <p>From here you can create, update and delete (empty) gallery categories.</p>
 </div>
 
-<a asp-area="Admin" asp-controller="Categories" asp-action="Create">Create a new category</a>
-<hr />
+<div class="text-center mb-3">
+    <a asp-area="Admin" asp-controller="Categories" asp-action="Create" class="btn btn-outline-primary">Create a New Category</a>
+</div>
 
 <h2>Categories</h2>
 <table class="table">
     <thead class="thead-dark">
         <tr>
+            @* clicking the name flips between a to z and z to a *@
+            <th scope="col"><a href="@Url.Action("Index", new { d = descending ? null : "desc" })" class="text-white">@Html.DisplayNameFor(model => model.Name)@(descending ? " ▼" : " ▲")</a></th>
             <th scope="col">@Html.DisplayNameFor(model => model.Id)</th>
-            <th scope="col">@Html.DisplayNameFor(model => model.Name)</th>
             <th scope="col"></th>
             <th scope="col"></th>
         </tr>
@@ -34,10 +37,10 @@
             foreach (var item in Model)
             {
                 <tr>
-                    <th scope="row">@Html.DisplayFor(modelItem => item.Id)</th>
-                    <td>@Html.DisplayFor(modelItem => item.Name)</td>
-                    <td>@Html.ActionLink("Edit", "Edit", new { id = item.Id })</td>
-                    <td>@Html.ActionLink("Delete", "Delete", new { id = item.Id })</td>
+                    <th scope="row">@Html.DisplayFor(modelItem => item.Name)</th>
+                    <td>@Html.DisplayFor(modelItem => item.Id)</td>
+                    <td>@Html.ActionLink("Edit", "Edit", new { id = item.Id }, new { @class = "btn btn-sm btn-primary" })</td>
+                    <td>@Html.ActionLink("Delete", "Delete", new { id = item.Id }, new { @class = "btn btn-sm btn-outline-danger" })</td>
                 </tr>
             }
         }
