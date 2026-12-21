@@ -39,6 +39,9 @@ updates:
       - dependency-name: "Serilog.AspNetCore"
         update-types:
           - version-update:semver-major
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types:
+          - version-update:semver-major
 
       # Packages deliberately held back. Each ignores *minor* updates only, so
       # patch releases on the current line still raise PRs — a security fix
