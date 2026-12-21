@@ -1,0 +1,3 @@
+# migration logs: kept locally, they hold the data to undo a run
+*
+!.gitignore
