@@ -69,10 +69,10 @@ dotnet run --project LB.PhotoGalleries.TagMigration -- test dry-run
 
 # try a few, then the rest. --max-ru keeps the job's average use of the shared 500 RU/s down
 dotnet run --project LB.PhotoGalleries.TagMigration -- test apply --limit 20
-dotnet run --project LB.PhotoGalleries.TagMigration -- test apply --max-ru 100
+dotnet run --project LB.PhotoGalleries.TagMigration -- test apply --max-ru 250
 
-# prod needs --confirm prod to write
-dotnet run --project LB.PhotoGalleries.TagMigration -- prod apply --max-ru 100 --confirm prod
+# prod needs --confirm prod to write. run it overnight, when the site is quietest
+dotnet run --project LB.PhotoGalleries.TagMigration -- prod apply --max-ru 250 --confirm prod
 
 # put tags back from an apply log; photos whose tags were edited since are left alone
 dotnet run --project LB.PhotoGalleries.TagMigration -- test undo --log tools/tag-cleanup/logs/<apply log>.jsonl
@@ -80,7 +80,16 @@ dotnet run --project LB.PhotoGalleries.TagMigration -- test undo --log tools/tag
 
 Each run writes a log to `tools/tag-cleanup/logs/`, one JSON line per photo that needs changing: its tags before, its tags after, and what happened. The logs aren't committed, so keep the prod apply log somewhere safe: it's what `undo` needs.
 
-The prod dry run on 2026-12-21 read all 30,962 tagged photos for 1,511 RU. Every one needs writing, because they all move from the string to the list; 21,409 of them also have tags that change. On dev (2026-12-21) a write cost 13 RU on average, and the job held its 100 RU/s limit. At that rate prod's 30,962 writes come to about 400,000 RU: roughly 70 minutes at `--max-ru 100`, or 35 at 200. An `undo` costs about the same.
+The prod dry run on 2026-12-21 read all 30,962 tagged photos for 1,511 RU. Every one needs writing, because they all move from the string to the list; 21,409 of them also have tags that change. On dev (2026-12-21) a write cost 13 RU on average, and the job held its 100 RU/s limit. At that rate prod's 30,962 writes come to about 400,000 RU. An `undo` costs about the same.
+
+**Choosing `--max-ru` for prod.** The tool's default of 100 is cautious; for prod use 250, overnight: about 27 minutes. Prod's usage over the 7 days to 2026-12-21, from the account's Azure Monitor metrics:
+
+| | Typical hour | 95th percentile hour | Busiest hour |
+|---|---|---|---|
+| Average use | 4 RU/s | 8 RU/s | 42 RU/s |
+| Peak moment in the hour | 69% of the 500 RU/s | 100% | 100% |
+
+So the site uses about 1% on average, but short bursts (several queries for one page) already reach the full 500 RU/s in most hours. The job's steady load sits underneath them, so the higher `--max-ru`, the more often a burst is throttled. Cosmos makes throttled requests retry, which shows as a slower page, not an error. 250 leaves about half the capacity for bursts; 400 takes about 17 minutes, with more chance of slow pages meanwhile.
 
 ## Before applying it
 
