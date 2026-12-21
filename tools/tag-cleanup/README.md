@@ -54,14 +54,38 @@ Notes on the decisions:
 
 **Spellings checked online:** Andrew Harbron, Jesse Trayler (National Superstock, MSS Colchester Kawasaki) and James "Jamie" Whitham (former racer and commentator).
 
+## Running the migration
+
+`LB.PhotoGalleries.TagMigration` applies the mapping to every tagged photo. For each one it:
+- stores the result in the `Tags` list and removes the old `TagsCsv` string;
+- writes with a patch that only succeeds if the photo hasn't changed since it was read. If it has changed, the job reads it again and works it out afresh;
+- skips the photo if it's already right, so stopping (Ctrl+C) and rerunning is safe.
+
+It fetches the Cosmos key with `az` when it runs: the read-only key for `dry-run`, a read-write key for `apply` and `undo`. Sign in first with `BROWSER=echo az login` (see the main README).
+
+```bash
+# see what would change; writes nothing
+dotnet run --project LB.PhotoGalleries.TagMigration -- test dry-run
+
+# try a few, then the rest. --max-ru keeps the job's average use of the shared 500 RU/s down
+dotnet run --project LB.PhotoGalleries.TagMigration -- test apply --limit 20
+dotnet run --project LB.PhotoGalleries.TagMigration -- test apply --max-ru 100
+
+# prod needs --confirm prod to write
+dotnet run --project LB.PhotoGalleries.TagMigration -- prod apply --max-ru 100 --confirm prod
+
+# put tags back from an apply log; photos whose tags were edited since are left alone
+dotnet run --project LB.PhotoGalleries.TagMigration -- test undo --log tools/tag-cleanup/logs/<apply log>.jsonl
+```
+
+Each run writes a log to `tools/tag-cleanup/logs/`, one JSON line per photo that needs changing: its tags before, its tags after, and what happened. The logs aren't committed, so keep the prod apply log somewhere safe: it's what `undo` needs.
+
+The prod dry run on 2026-12-21 read all 30,962 tagged photos for 1,511 RU. Every one needs writing, because they all move from the string to the list; 21,409 of them also have tags that change. On dev (2026-12-21) a write cost 13 RU on average, and the job held its 100 RU/s limit. At that rate prod's 30,962 writes come to about 400,000 RU: roughly 70 minutes at `--max-ru 100`, or 35 at 200. An `undo` costs about the same.
+
 ## Before applying it
 
 1. **Tags stored as a list, exact tag matching, old tag URLs and tidying new tags:** done. Photos keep a `Tags` list, tag pages match whole tags, old tag URLs redirect (e.g. /t/british%20superbikes → /t/bsb), and every new tag goes through `PhotoTags.Add()` with the alias table.
-2. **A one-off migration job** that:
-   - runs from the dev container, fetching a read-write key with `az` at run time;
-   - does a dry run on Test first;
-   - limits its write rate (about 31k writes; prod has 500 RU/s shared with the live site);
-   - logs every before → after so it can be undone.
+2. **The migration job:** built (see above). Run it on Test first, then prod.
 
    Deploy the web app and the Worker before running it: older code drops the `Tags` list when it saves a photo. Until the job has run, tag pages don't list photos that haven't been migrated (accepted on 2026-12-21). Search covers both.
 3. **Afterwards:** remove the `TagsCsv` fallback from the model and the search query.
