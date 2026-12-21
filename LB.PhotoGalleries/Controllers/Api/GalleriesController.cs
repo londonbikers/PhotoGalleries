@@ -90,14 +90,11 @@ public class GalleriesController : ControllerBase
         if (!Helpers.CanUserEditObject(User, gallery.CreatedByUserId))
             return BadRequest("Apologies, you're not authorised to do that.");
 
-        tag = tag.ToLower();
-        var images = await Server.Instance.Images.GetGalleryImagesAsync(galleryId);
-        var tagImages = images.Where(i => i.TagsCsv.TagsContain(tag));
-
-        foreach (var i in tagImages)
+        tag = PhotoTags.Normalise(tag);
+        foreach (var i in await Server.Instance.Images.GetGalleryImagesAsync(galleryId))
         {
-            i.TagsCsv = Utilities.RemoveTagFromCsv(i.TagsCsv, tag);
-            await Server.Instance.Images.UpdateImageAsync(i);
+            if (PhotoTags.Remove(i.Tags, tag))
+                await Server.Instance.Images.UpdateImageAsync(i);
         }
 
         return Ok($"{tag} tag removed from all gallery images");

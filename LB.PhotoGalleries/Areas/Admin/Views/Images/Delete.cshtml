@@ -43,11 +43,11 @@
             <li><b>@Html.DisplayNameFor(model => model.Files.Spec1920Id)</b>: @Html.DisplayFor(model => model.Files.Spec1920Id)</li>
             <li><b>@Html.DisplayNameFor(model => model.Files.Spec800Id)</b>: @Html.DisplayFor(model => model.Files.Spec800Id)</li>
             <li><b>@Html.DisplayNameFor(model => model.Files.SpecLowResId)</b>: @Html.DisplayFor(model => model.Files.SpecLowResId)</li>
-            @if (Model.TagsCsv.HasValue())
+            @if (Model.Tags.Count > 0)
             {
                 <li>
                     <b>Tags</b>:
-                    @foreach (var tag in Model.TagsCsv.Split(","))
+                    @foreach (var tag in Model.Tags)
                     {
                         <span class="badge badge-info">@tag</span>
                     }

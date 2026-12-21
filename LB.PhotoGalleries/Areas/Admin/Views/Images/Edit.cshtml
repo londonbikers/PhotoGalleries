@@ -81,7 +81,7 @@
             </div>
             <div class="form-group">
                 <label for="tagsCsv" class="control-label">Tags</label>
-                <input type="text" name="tagsCsv" id="tagsCsv" value="@Model.TagsCsv" />
+                <input type="text" name="tagsCsv" id="tagsCsv" value="@PhotoTags.ToCsv(Model.Tags)" />
                 <small class="form-text text-muted">Please enter comma separated values.</small>
             </div>
 

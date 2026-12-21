@@ -105,15 +105,9 @@ public class ImagesController : ControllerBase
 
             if (newTags != null)
             {
+                // only adds new tags, not duplicates
                 foreach (var newTag in newTags)
-                {
-                    // only add new tags, don't add duplicates
-                    if (image.TagsCsv.TagsContain(newTag)) 
-                        continue;
-
-                    image.TagsCsv = Utilities.AddTagToCsv(image.TagsCsv, newTag);
-                    updateRequired = true;
-                }
+                    updateRequired |= PhotoTags.Add(image.Tags, newTag);
             }
 
             if (updateRequired)
@@ -270,11 +264,9 @@ public class ImagesController : ControllerBase
         if (!Helpers.CanUserEditObject(User, gallery.CreatedByUserId))
             return Unauthorized("You are not authorised to modify images in this gallery.");
 
-        if (image.TagsCsv.TagsContain(tag))
-            return Ok();
+        if (PhotoTags.Add(image.Tags, tag))
+            await Server.Instance.Images.UpdateImageAsync(image);
 
-        image.TagsCsv = Utilities.AddTagToCsv(image.TagsCsv, tag);
-        await Server.Instance.Images.UpdateImageAsync(image);
         return Ok();
     }
 
@@ -298,16 +290,9 @@ public class ImagesController : ControllerBase
         if (!Helpers.CanUserEditObject(User, gallery.CreatedByUserId))
             return Unauthorized("You are not authorised to modify images in this gallery.");
 
-        foreach (var tag in tags.Split(','))
-        {
-            var processedTag = tag.Trim().ToLower();
-            if (image.TagsCsv.TagsContain(processedTag))
-                continue;
+        if (PhotoTags.AddCsv(image.Tags, tags))
+            await Server.Instance.Images.UpdateImageAsync(image);
 
-            image.TagsCsv = Utilities.AddTagToCsv(image.TagsCsv, processedTag);
-        }
-
-        await Server.Instance.Images.UpdateImageAsync(image);
         return Ok();
     }
 
@@ -325,11 +310,9 @@ public class ImagesController : ControllerBase
         if (!Helpers.CanUserEditObject(User, gallery.CreatedByUserId))
             return Unauthorized("You are not authorised to modify images in this gallery.");
 
-        if (!image.TagsCsv.TagsContain(tag))
-            return Ok();
+        if (PhotoTags.Remove(image.Tags, tag))
+            await Server.Instance.Images.UpdateImageAsync(image);
 
-        image.TagsCsv = Utilities.RemoveTagFromCsv(image.TagsCsv, tag);
-        await Server.Instance.Images.UpdateImageAsync(image);
         return Ok();
     }
     #endregion

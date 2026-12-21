@@ -150,7 +150,7 @@ public class MetadataUtils
             var keywords = iptcDirectory.GetKeywords();
             if (keywords != null)
                 foreach (var keyword in keywords.Where(k => k.HasValue()))
-                    image.TagsCsv = Utilities.AddTagToCsv(image.TagsCsv, keyword);
+                    PhotoTags.Add(image.Tags, keyword);
 
             if (!image.Metadata.Location.HasValue() || overwriteImageProperties)
             {
@@ -189,7 +189,7 @@ public class MetadataUtils
             // or cause duplications.
             var subjects = xmpDirectory.XmpMeta.Properties.Where(q => q.Path != null && q.Path.StartsWith("dc:subject") && !string.IsNullOrEmpty(q.Value));
             foreach (var subject in subjects)
-                image.TagsCsv = Utilities.AddTagToCsv(image.TagsCsv, subject.Value);
+                PhotoTags.Add(image.Tags, subject.Value);
 
             // sometimes we have no camera info, but sometimes something can be inferred from lens profile info
             var lensProfileFilename = xmpDirectory.XmpMeta.GetPropertyString("http://ns.adobe.com/camera-raw-settings/1.0/", "crs:LensProfileFilename");
