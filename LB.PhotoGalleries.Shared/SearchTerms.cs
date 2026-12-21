@@ -65,7 +65,7 @@ namespace LB.PhotoGalleries.Shared
             {
                 variants.Add(Singularise(phrase));
                 variants.AddRange(group);
-                return Distinct(variants);
+                return Distinct(AddAliases(variants, phrase));
             }
 
             // otherwise expand the last word, so "red bikes" searches for "red bike", "red motorbike" and "red motorcycle"
@@ -77,7 +77,7 @@ namespace LB.PhotoGalleries.Shared
             if (group != null)
                 variants.AddRange(group.Select(w => prefix + w));
 
-            return Distinct(variants);
+            return Distinct(AddAliases(variants, phrase));
         }
 
         /// <summary>
@@ -104,6 +104,17 @@ namespace LB.PhotoGalleries.Shared
         private static string[] FindGroup(string word)
         {
             return SynonymGroups.FirstOrDefault(g => g.Contains(word) || g.Contains(Singularise(word)));
+        }
+
+        /// <summary>
+        /// Adds the tags an old tag name became, so a search for "british superbikes" also finds photos tagged "bsb".
+        /// </summary>
+        private static List<string> AddAliases(List<string> variants, string phrase)
+        {
+            if (PhotoTags.TryGetAlias(phrase, out var current))
+                variants.AddRange(current);
+
+            return variants;
         }
 
         private static List<string> Distinct(List<string> variants)

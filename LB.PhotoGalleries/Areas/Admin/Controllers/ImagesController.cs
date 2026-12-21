@@ -1,5 +1,6 @@
 ﻿using LB.PhotoGalleries.Application;
 using LB.PhotoGalleries.Models.Exceptions;
+using LB.PhotoGalleries.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -105,7 +106,9 @@ namespace LB.PhotoGalleries.Areas.Admin.Controllers
                 image.Name = collection["Name"];
                 image.Caption = collection["Caption"];
                 image.Credit = collection["Credit"];
-                image.TagsCsv = collection["tagsCsv"].ToString();
+                // the form's tag input is a comma-separated list: it replaces the image's tags
+                image.Tags = [];
+                PhotoTags.AddCsv(image.Tags, collection["tagsCsv"].ToString());
 
                 await Server.Instance.Images.UpdateImageAsync(image);
                 ViewData["success"] = "Image updated!";

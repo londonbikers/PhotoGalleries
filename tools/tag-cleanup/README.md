@@ -7,9 +7,10 @@ Proposed one-off clean-up of photo tags: merging duplicates, fixing misspellings
 ## Files
 
 - `tag_cleanup.py` holds the rules. It reads an export of image tags and writes the mapping. It never writes to Cosmos.
-- `tag-cleanup-mapping.csv` has one row per existing tag: the tag, how many photos have it, the action (keep, rename, split or drop), what it becomes, and the rules that applied. It was generated from prod on 2026-12-21.
+- `tag-cleanup-mapping.csv` has one row per existing tag: the tag, how many photos have it, the action (keep, rename, split or drop), what it becomes, and the rules that applied. It was generated from prod on 2026-12-21. The migration job will read it.
+- `LB.PhotoGalleries.Shared/TagAliases.json` (written by the same script) is the site's alias table: every renamed or split tag, mapped to what it became. The site uses it when tags are added, to redirect old tag URLs and to widen searches. Dropped tags have no entry, so nothing is blocked.
 
-To regenerate it:
+To regenerate both:
 
 ```bash
 ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod --container Images \
@@ -55,10 +56,12 @@ Notes on the decisions:
 
 ## Before applying it
 
-1. **Exact tag matching.** Tag pages use a substring match (`CONTAINS(i.TagsCsv, @tag)` in `ImageServer.GetImagesForTagAsync`), so /tags/race also lists "racefit" photos.
-2. **Old tag URLs.** Keep an alias table (old name → current name) so links to merged tags still work.
-3. **A one-off job** that:
+1. **Tags stored as a list, exact tag matching, old tag URLs and tidying new tags:** done. Photos keep a `Tags` list, tag pages match whole tags, old tag URLs redirect (e.g. /t/british%20superbikes → /t/bsb), and every new tag goes through `PhotoTags.Add()` with the alias table.
+2. **A one-off migration job** that:
+   - runs from the dev container, fetching a read-write key with `az` at run time;
    - does a dry run on Test first;
-   - limits its write rate (about 21k writes; prod has 500 RU/s shared with the live site);
+   - limits its write rate (about 31k writes; prod has 500 RU/s shared with the live site);
    - logs every before → after so it can be undone.
-4. **Keeping it clean.** New tags, from uploads and the admin UI, go through the same normalisation and alias table.
+
+   Deploy the web app and the Worker before running it: older code drops the `Tags` list when it saves a photo. Until the job has run, tag pages don't list photos that haven't been migrated (accepted on 2026-12-21). Search covers both.
+3. **Afterwards:** remove the `TagsCsv` fallback from the model and the search query.

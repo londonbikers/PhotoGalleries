@@ -6,8 +6,12 @@ Usage: tag_cleanup.py <images.json>
 Input: a JSON array of images with at least TagsCsv, exported with tools/cosmos-query.py, e.g.
   ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod --container Images \
       "SELECT i.Name, i.Caption, i.TagsCsv, i.GalleryId FROM i" > images.json
-Output: tag-cleanup-mapping.csv next to this script (one row per existing tag) and a summary on stdout.
-Nothing is written to Cosmos: this only proposes.
+Output:
+  - tag-cleanup-mapping.csv next to this script: one row per existing tag. The migration job reads it.
+  - LB.PhotoGalleries.Shared/TagAliases.json: old tag name -> current tag(s), used by the site when tags are added
+    and to redirect old tag URLs.
+  - a summary on stdout.
+Nothing is written to Cosmos.
 
 Each rule has a decision id so a rejected decision can be switched off in DECISIONS.
 """
@@ -17,6 +21,9 @@ import json
 import os
 import re
 import sys
+
+ALIASES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "LB.PhotoGalleries.Shared",
+                            "TagAliases.json")
 
 # Decisions, as approved on 2026-12-21. False switches a rule off.
 DECISIONS = {
@@ -263,13 +270,24 @@ def main():
     mapping = build(freq)
 
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tag-cleanup-mapping.csv"), "w", newline="") as fh:
-        w = csv.writer(fh)
+        w = csv.writer(fh, lineterminator="\n")
         w.writerow(["tag", "photos", "action", "becomes", "rules"])
         for t in sorted(freq, key=lambda x: (-freq[x], x)):
             outs, rules = mapping[t]
             outs = list(dict.fromkeys(outs))
             action = "keep" if outs == [t] else "drop" if not outs else "split" if len(outs) > 1 else "rename"
             w.writerow([t, freq[t], action, " | ".join(outs), " > ".join(dict.fromkeys(rules))])
+
+    # the site's alias table: renames and splits only. Dropped tags aren't blocked from being added again (decided
+    # 2026-12-21), so they have no entry.
+    aliases = {}
+    for t in sorted(freq):
+        outs = list(dict.fromkeys(mapping[t][0]))
+        if outs and outs != [t]:
+            aliases[t] = outs
+    with open(ALIASES_PATH, "w", newline="\n", encoding="utf-8") as fh:
+        lines = [f" {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in aliases.items()]
+        fh.write("{\n" + ",\n".join(lines) + "\n}\n")   # one alias per line, for readable diffs
 
     changed, after_freq = 0, collections.Counter()
     for i in images:

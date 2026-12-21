@@ -307,8 +307,9 @@ public class ImageServer
         }
 
         // get the complete list of ids
-        var query = $"SELECT TOP @maxResults i.id, i.GalleryId FROM i WHERE CONTAINS(i.TagsCsv, @tag, true) {rangeClause} ORDER BY {orderClause}";
-        var queryDefinition = new QueryDefinition(query).WithParameter("@maxResults", maxResults).WithParameter("@tag", tag);
+        // an exact match on the whole tag, so "race" doesn't find "racefit". tags are stored lower-case.
+        var query = $"SELECT TOP @maxResults i.id, i.GalleryId FROM i WHERE ARRAY_CONTAINS(i.Tags, @tag) {rangeClause} ORDER BY {orderClause}";
+        var queryDefinition = new QueryDefinition(query).WithParameter("@maxResults", maxResults).WithParameter("@tag", PhotoTags.Normalise(tag));
         var container = Server.Instance.Database.GetContainer(Constants.ImagesContainerName);
         var queryResult = container.GetItemQueryIterator<JObject>(queryDefinition);
         var ids = new List<DatabaseId>();
@@ -375,7 +376,20 @@ public class ImageServer
     /// <param name="includeInactiveGalleries">Indicates whether or not images in inactive (not active) galleries should be returned. False by default.</param>
     /// <param name="querySortBy">How should we sort the search results?</param>
     /// <param name="queryRange">What time range should the search results cover?</param>
-    public async Task<PagedResultSet<Image>> SearchForImagesAsync(string term, 
+    /// <summary>
+    /// The search query's clause for one term: in the image name, or in any of its tags. Matches part of a tag, so
+    /// "superbike" also finds "superbikes".
+    /// </summary>
+    /// <param name="parameterName">The query parameter holding the term, i.e. "@term0".</param>
+    public static string TermClause(string parameterName)
+    {
+        // TagsCsv is how tags were stored before the tag migration: search it too, until every image is migrated
+        return $"CONTAINS(i.Name, {parameterName}, true) " +
+               $"OR EXISTS(SELECT VALUE t FROM t IN i.Tags WHERE CONTAINS(t, {parameterName}, true)) " +
+               $"OR CONTAINS(i.TagsCsv, {parameterName}, true)";
+    }
+
+    public async Task<PagedResultSet<Image>> SearchForImagesAsync(string term,
         int page = 1, 
         int pageSize = 20, 
         int maxResults = 500, 
@@ -391,7 +405,7 @@ public class ImageServer
 
         // search for the term's plural/singular forms and synonyms too
         var terms = SearchTerms.Expand(term);
-        var termsClause = string.Join(" OR ", terms.Select((_, n) => $"CONTAINS(i.Name, @term{n}, true) OR CONTAINS(i.TagsCsv, @term{n}, true)"));
+        var termsClause = string.Join(" OR ", terms.Select((_, n) => TermClause($"@term{n}")));
 
         var parameters = new Dictionary<string, object>();
         for (var n = 0; n < terms.Count; n++)

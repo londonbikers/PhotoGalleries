@@ -36,10 +36,16 @@ public static class CosmosTestDatabase
     /// <summary>
     /// Runs a query directly against a container, bypassing the application tier, to work out what the tests should expect.
     /// </summary>
-    public static async Task<List<T>> QueryAsync<T>(string containerName, string query)
+    public static Task<List<T>> QueryAsync<T>(string containerName, string query) =>
+        QueryAsync<T>(containerName, new QueryDefinition(query));
+
+    /// <summary>
+    /// Runs a query with parameters directly against a container, bypassing the application tier.
+    /// </summary>
+    public static async Task<List<T>> QueryAsync<T>(string containerName, QueryDefinition query)
     {
         await InitialiseAsync();
-        var iterator = Server.Instance.Database.GetContainer(containerName).GetItemQueryIterator<T>(new QueryDefinition(query));
+        var iterator = Server.Instance.Database.GetContainer(containerName).GetItemQueryIterator<T>(query);
         var results = new List<T>();
         while (iterator.HasMoreResults)
             results.AddRange(await iterator.ReadNextAsync());
@@ -50,7 +56,7 @@ public static class CosmosTestDatabase
         QueryAsync<GalleryRow>("Galleries", "SELECT c.id, c.Name, c.Active, c.Created, c.CreatedByUserId, c.Comments FROM c");
 
     public static Task<List<ImageRow>> GetImagesAsync() =>
-        QueryAsync<ImageRow>("Images", "SELECT c.id, c.Name, c.TagsCsv, c.Created, c.Comments FROM c");
+        QueryAsync<ImageRow>("Images", "SELECT c.id, c.Name, c.Tags, c.TagsCsv, c.Created, c.Comments FROM c");
 
     public static Task<List<UserRow>> GetUsersAsync() =>
         QueryAsync<UserRow>("Users", "SELECT c.id, c.Name, c.Email, c.Created FROM c");
@@ -101,7 +107,13 @@ public class ImageRow
 {
     [JsonProperty("id")] public string Id { get; set; } = "";
     public string? Name { get; set; }
+    public List<string>? Tags { get; set; }
     public string? TagsCsv { get; set; }
+
+    /// <summary>
+    /// The image's tags, whether it has been through the tag migration (Tags) or not (TagsCsv).
+    /// </summary>
+    public IEnumerable<string> AllTags => (Tags ?? []).Concat((TagsCsv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
     public DateTime Created { get; set; }
     public List<CommentRow>? Comments { get; set; }
 }

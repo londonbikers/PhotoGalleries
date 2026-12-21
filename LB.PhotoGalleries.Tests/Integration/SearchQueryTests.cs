@@ -1,6 +1,8 @@
 using LB.PhotoGalleries.Application;
+using LB.PhotoGalleries.Application.Servers;
 using LB.PhotoGalleries.Models.Enums;
 using LB.PhotoGalleries.Shared;
+using Microsoft.Azure.Cosmos;
 
 namespace LB.PhotoGalleries.Tests.Integration;
 
@@ -37,11 +39,11 @@ public class SearchQueryTests
     public async Task SearchForImagesAsync_FindsImagesByNameOrTagNewestFirst()
     {
         var images = await CosmosTestDatabase.GetImagesAsync();
-        var term = PickTerm(images.Select(i => i.Name).Concat(images.SelectMany(i => (i.TagsCsv ?? "").Split(','))));
+        var term = PickTerm(images.Select(i => i.Name).Concat(images.SelectMany(i => i.AllTags)));
         var terms = SearchTerms.Expand(term);
         var expected = images
             .Where(i => terms.Any(t => (i.Name?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                                       (i.TagsCsv?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)))
+                                       i.AllTags.Any(tag => tag.Contains(t, StringComparison.OrdinalIgnoreCase))))
             .ToList();
 
         var actual = await Server.Instance.Images.SearchForImagesAsync(term.ToUpperInvariant(), pageSize: 100, includeInactiveGalleries: true);
@@ -53,9 +55,11 @@ public class SearchQueryTests
 
         // the page should keep the database's newest-first order. compare with cosmos's own ORDER BY rather than sorting
         // here: the dev data has a pair of images, uploaded seconds apart, that cosmos orders the other way round.
-        var termsClause = string.Join(" OR ", terms.Select(t => $"CONTAINS(i.Name, '{t}', true) OR CONTAINS(i.TagsCsv, '{t}', true)"));
-        var ordered = await CosmosTestDatabase.QueryAsync<ImageRow>("Images",
-            $"SELECT TOP 100 i.id FROM i WHERE {termsClause} ORDER BY i.Created DESC");
+        var termsClause = string.Join(" OR ", terms.Select((_, n) => ImageServer.TermClause($"@term{n}")));
+        var query = new QueryDefinition($"SELECT TOP 100 i.id FROM i WHERE ({termsClause}) ORDER BY i.Created DESC");
+        for (var n = 0; n < terms.Count; n++)
+            query.WithParameter($"@term{n}", terms[n]);
+        var ordered = await CosmosTestDatabase.QueryAsync<ImageRow>("Images", query);
         Assert.Equal(ordered.Select(i => i.Id), actual.Results.Select(i => i.Id));
     }
 }

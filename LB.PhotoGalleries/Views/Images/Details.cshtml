@@ -112,10 +112,10 @@
             <div class="text-format text-link">@Helpers.SanitiseHtml(Model.Caption)</div>
         }
 
-        @if (Model.TagsCsv.HasValue())
+        @if (Model.Tags.Count > 0)
         {
             <div class="mt-1">
-                @foreach (var tag in Model.TagsCsv.Split(","))
+                @foreach (var tag in Model.Tags)
                 {
                     <a asp-controller="Tags" asp-action="Details" asp-route-tag="@tag" class="badge badge-secondary">@tag</a>
                 }

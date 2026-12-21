@@ -35,6 +35,12 @@ public class SearchTermsTests
     }
 
     [Fact]
+    public void Expand_AddsCurrentTagsForOldTagName()
+    {
+        Assert.Equal(["british superbike", "bsb"], SearchTerms.Expand("British Superbikes"));
+    }
+
+    [Fact]
     public void Expand_AddsSynonymsOfWholePhrase()
     {
         Assert.Equal(["track day", "trackday"], SearchTerms.Expand("track days"));
