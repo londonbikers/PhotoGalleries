@@ -39,11 +39,11 @@ public class SearchQueryTests
     public async Task SearchForImagesAsync_FindsImagesByNameOrTagNewestFirst()
     {
         var images = await CosmosTestDatabase.GetImagesAsync();
-        var term = PickTerm(images.Select(i => i.Name).Concat(images.SelectMany(i => i.AllTags)));
+        var term = PickTerm(images.Select(i => i.Name).Concat(images.SelectMany(i => (i.Tags ?? []))));
         var terms = SearchTerms.Expand(term);
         var expected = images
             .Where(i => terms.Any(t => (i.Name?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                                       i.AllTags.Any(tag => tag.Contains(t, StringComparison.OrdinalIgnoreCase))))
+                                       (i.Tags ?? []).Any(tag => tag.Contains(t, StringComparison.OrdinalIgnoreCase))))
             .ToList();
 
         var actual = await Server.Instance.Images.SearchForImagesAsync(term.ToUpperInvariant(), pageSize: 100, includeInactiveGalleries: true);

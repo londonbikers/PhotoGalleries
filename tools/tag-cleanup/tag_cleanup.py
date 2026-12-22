@@ -3,9 +3,9 @@
 
 Usage: tag_cleanup.py <images.json>
 
-Input: a JSON array of images with at least TagsCsv, exported with tools/cosmos-query.py, e.g.
+Input: a JSON array of images with at least Tags (or TagsCsv, in exports from before the migration), exported with tools/cosmos-query.py, e.g.
   ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod --container Images \
-      "SELECT i.Name, i.Caption, i.TagsCsv, i.GalleryId FROM i" > images.json
+      "SELECT i.Name, i.Caption, i.Tags, i.GalleryId FROM i" > images.json
 Output:
   - tag-cleanup-mapping.csv next to this script: one row per existing tag. The migration job reads it.
   - LB.PhotoGalleries.Shared/TagAliases.json: old tag name -> current tag(s), used by the site when tags are added
@@ -143,7 +143,9 @@ def norm(tag):
 
 
 def tags_of(image):
-    return {norm(t) for t in (image.get("TagsCsv") or "").split(",") if norm(t)}
+    # Tags is a list since the tag migration; exports from before it have the TagsCsv string instead
+    raw = image.get("Tags") or (image.get("TagsCsv") or "").split(",")
+    return {norm(t) for t in raw if norm(t)}
 
 
 def singular(word):

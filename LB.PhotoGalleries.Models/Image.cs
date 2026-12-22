@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.Serialization;
-using System.Text.RegularExpressions;
 
 namespace LB.PhotoGalleries.Models;
 
@@ -75,14 +74,6 @@ public class Image
     public List<string> Tags { get; set; }
 
     /// <summary>
-    /// How tags used to be stored: a comma-separated string. Photos the tag migration hasn't reached yet still have it.
-    /// When one is loaded its Tags are filled from it, and it's left out when the photo is next saved.
-    /// To be removed once every photo has been migrated.
-    /// </summary>
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-    public string TagsCsv { get; set; }
-
-    /// <summary>
     /// The Exif and IPTC metadata that we have parsed out of an image.
     /// </summary>
     public Metadata Metadata { get; set; }
@@ -121,16 +112,8 @@ public class Image
     [OnDeserialized]
     internal void OnDeserialized(StreamingContext context)
     {
-        // a photo not yet migrated: take its tags from the old string, as they are. the migration job cleans them up.
-        if ((Tags == null || Tags.Count == 0) && !string.IsNullOrWhiteSpace(TagsCsv))
-            Tags = TagsCsv.Split(',')
-                .Select(t => Regex.Replace(t.Trim().ToLowerInvariant(), @"\s+", " "))
-                .Where(t => t.Length > 0)
-                .Distinct()
-                .ToList();
-
+        // a photo saved with no tags may have none stored
         Tags ??= new List<string>();
-        TagsCsv = null;
     }
     #endregion
 

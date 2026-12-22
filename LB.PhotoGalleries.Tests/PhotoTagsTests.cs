@@ -100,15 +100,6 @@ public class PhotoTagsTests
     }
 
     [Fact]
-    public void Image_NotYetMigrated_TakesTagsFromOldStringAndDropsItWhenSaved()
-    {
-        var image = JsonConvert.DeserializeObject<Image>("""{ "id": "1", "TagsCsv": "BSB, brands hatch,bsb" }""")!;
-
-        Assert.Equal(["bsb", "brands hatch"], image.Tags);
-        Assert.DoesNotContain("TagsCsv", JsonConvert.SerializeObject(image));
-    }
-
-    [Fact]
     public void Image_Migrated_KeepsItsTags()
     {
         var image = JsonConvert.DeserializeObject<Image>("""{ "id": "1", "Tags": ["bsb"] }""")!;
