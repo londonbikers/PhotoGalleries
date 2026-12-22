@@ -72,7 +72,8 @@ NOT_RIDERS = {"mce bsb", "pole position", "doodson honda", "doodson motorsport"}
 # people whose titles use a shorter name than their tag
 SHORT_NAMES = {"jodi": "jodi lee davies"}
 
-# a gallery's name says which circuit its photos are from, e.g. "British Superbikes - R1, Brands Hatch #1"
+# a gallery's name says which circuit its photos are from, e.g. "British Superbikes - R1, Brands Hatch #1". The Worker
+# does the same for new uploads: keep the list in LB.PhotoGalleries.Shared/GalleryTags.cs the same
 CIRCUITS = ["brands hatch", "oulton park", "cadwell park", "donington park", "silverstone", "snetterton", "knockhill",
             "mallory park", "croft", "thruxton", "assen", "goodwood", "iom tt", "nw200"]
 
