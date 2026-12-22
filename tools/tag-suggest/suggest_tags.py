@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Suggests tags for photos from their titles, using only tags the site already has. Writes a review file; changes no data.
+Suggests tags for photos from their titles, using tags the site already has and the people in new-people.csv. Writes a
+review file; changes no data.
 
 Input: a JSON array of images, exported with tools/cosmos-query.py, e.g.
   tools/cosmos-query.py prod --container Images \
@@ -32,6 +33,10 @@ import tag_cleanup as cleanup  # noqa: E402
 
 ALIASES = os.path.join(HERE, "..", "..", "LB.PhotoGalleries.Shared", "TagAliases.json")
 
+# people named in titles who weren't tags yet, approved as new tags on 2026-12-22, with other spellings of their names
+with open(os.path.join(HERE, "new-people.csv"), encoding="utf-8") as people_file:
+    NEW_PEOPLE = {row["new tag"]: [v for v in row["other spellings"].split(" | ") if v] for row in csv.DictReader(people_file)}
+
 # a single word is only suggested if people already tag with it: on photos that have tags and the word in their title,
 # at least this share must have it as a tag, over at least this many photos
 MIN_WORD_AGREEMENT = 0.4
@@ -45,7 +50,7 @@ SESSION = re.compile(r"\b(round|rd|race|r|heat|lap|day|practice|qualifying)\s*\d
 
 # existing tags that aren't worth spreading, and near spellings that are really someone or something else
 SKIP = {"show.exhibitiion", "andrew&7", "race day", "north west", "practise start", "pracrice session", "race",
-        "claire", "marc", "iain", "jack"}  # first names alone
+        "marc", "iain", "jack"}  # first names alone
 NOT_THE_SAME = {("camel yamaha", "came yamaha"), ("ross walker", "ross walter"), ("crash damaged", "crash damage"),
                 ("race race", "race face"), ("race pace", "race face"), ("pitlane wall", "pitlane walk"),
                 ("dave johnston", "dave johnson"), ("david johnston", "david johnson"), ("davo johnson", "dave johnson"),
@@ -116,6 +121,9 @@ class Matcher:
             targets = [t for t in ([new] if isinstance(new, str) else new) if self.usable(t)]
             if targets and not re.search(r"\d", old):
                 self.phrases.setdefault(" ".join(words(old)), targets)
+        for tag, spellings in NEW_PEOPLE.items():
+            for name in [tag, *spellings]:
+                self.phrases[" ".join(words(name))] = [tag]
         for short, tag in SHORT_NAMES.items():
             if tag in self.freq:
                 self.phrases[short] = [tag]
@@ -133,6 +141,8 @@ class Matcher:
 
     @staticmethod
     def usable(tag):
+        if tag in SAME_NAME or tag in FIRST_NAMES or tag in {person.split()[0] for person in NEW_PEOPLE}:
+            return False    # a first name alone doesn't say who it is
         return (len(tag) >= 3 and tag not in cleanup.GENERIC and tag not in cleanup.JUNK and tag not in SKIP
                 and not re.fullmatch(r"[\d\s]+", tag) and not SESSION.search(tag))
 
@@ -140,6 +150,8 @@ class Matcher:
         """The tags a phrase suggests, or None, and how it matched."""
         if phrase in self.phrases:
             return self.phrases[phrase], "exact"
+        if " " in phrase and phrase.endswith("'s"):       # "Paul Foster's SBK ZX-10R"
+            return self.lookup(phrase[:-2])
         if phrase.count(" ") == 1:
             first, last = phrase.split()
             same = [f"{name} {last}" for name in SAME_NAME.get(first, ()) if f"{name} {last}" in self.phrases]

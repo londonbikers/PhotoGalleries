@@ -118,6 +118,9 @@ MISSPELLINGS = {
     "jamie whitham": "james whitham", "james witham": "james whitham", "jamie witham": "james whitham", "fuchs-silkolene": "fuchs silkolene", "wheelys": "wheelies", "wheely": "wheelies",
     "jonny rea": "jonathan rea", "johnny rea": "jonathan rea", "karl mugeridge": "karl muggeridge",
     "nick saunders": "nick sanders", "nial mackenzie": "niall mackenzie",
+    "shane bryne": "shane byrne", "chris vermuelen": "chris vermeulen", "tris palmer": "tristan palmer",
+    "johnny rae": "jonathan rea", "rubens xaus": "ruben xaus", "micheal rutter": "michael rutter",
+    "jen tinmouth": "jenny tinmouth",
 }
 
 # Unsure which spelling is right: left alone and listed for the owner to check.
