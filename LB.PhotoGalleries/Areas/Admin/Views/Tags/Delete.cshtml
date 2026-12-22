@@ -1,0 +1,29 @@
+@model TagCount
+@{
+    ViewData["Title"] = $"Delete tag: {Model.Tag}";
+    var returnUrl = (string)ViewData["returnUrl"];
+}
+
+<nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
+    <ol class="admin-breadcrumb">
+        <li><a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index"))">Tags</a></li>
+        <li aria-current="page">Delete</li>
+    </ol>
+</nav>
+
+<h1>Delete "@Model.Tag"?</h1>
+<p>
+    It will be taken off <strong>@Model.Photos.ToString("N0") @(Model.Photos == 1 ? "photo" : "photos")</strong>. The photos themselves aren't deleted.
+    You can't put it back from here.
+</p>
+<p class="text-muted">
+    It isn't blocked: a new upload with this tag will bring it back. If it's a misspelling,
+    <a asp-action="Rename" asp-route-tag="@Model.Tag" asp-route-returnUrl="@returnUrl">rename it</a> instead, so new uploads get the right one.
+</p>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" name="tag" value="@Model.Tag" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <input type="submit" value="Delete" class="btn btn-danger" />
+    <a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index"))" class="btn btn-outline-secondary">Cancel</a>
+</form>

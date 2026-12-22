@@ -68,6 +68,40 @@ public class TagServer
     }
 
     /// <summary>
+    /// Updates the counts after a tag change has changed some photos, which saves counting every photo again.
+    /// </summary>
+    /// <param name="change">The change being made.</param>
+    /// <param name="photos">The photos just changed, with the tags they had before.</param>
+    internal void UpdateStats(TagChange change, List<TagChangePhoto> photos)
+    {
+        var stats = _stats;
+        if (stats == null)
+            return;
+
+        // photos left without tags change the galleries' counts too, so those need counting again
+        _stats = photos.Any(p => TagChangeServer.GetChangedTags(p.Tags, change).Count == 0) ? null : ApplyChange(stats, change, photos);
+    }
+
+    /// <summary>
+    /// Returns the counts as they are after a change to some photos.
+    /// </summary>
+    public static TagStats ApplyChange(TagStats stats, TagChange change, List<TagChangePhoto> photos)
+    {
+        var counts = stats.Tags.ToDictionary(t => t.Tag, t => t.Photos);
+        counts[change.From] = counts.GetValueOrDefault(change.From) - photos.Count;
+        foreach (var tag in change.To)
+            counts[tag] = counts.GetValueOrDefault(tag) + photos.Count(p => !p.Tags.Contains(tag));
+
+        return new TagStats
+        {
+            Counted = stats.Counted,
+            TotalPhotos = stats.TotalPhotos,
+            UntaggedGalleries = stats.UntaggedGalleries,
+            Tags = FilterAndSort(counts.Where(c => c.Value > 0).Select(c => new TagCount { Tag = c.Key, Photos = c.Value }), null, false, TagSortBy.Photos, true)
+        };
+    }
+
+    /// <summary>
     /// Returns a page of the tags in use.
     /// </summary>
     /// <param name="search">Only tags containing this, if supplied.</param>

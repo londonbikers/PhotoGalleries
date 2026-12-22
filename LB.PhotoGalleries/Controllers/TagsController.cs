@@ -17,7 +17,11 @@ public class TagsController : Controller
         var normalised = PhotoTags.Normalise(tag);
         var current = PhotoTags.TryGetAlias(normalised, out var aliasTags) ? aliasTags[0] : normalised;
         if (current != tag)
+        {
+            // a rename can be changed back, so browsers mustn't remember where it went
+            Response.Headers.CacheControl = "no-cache";
             return RedirectPermanent(Url.Action("Details", new { tag = current }) + Request.QueryString);
+        }
 
         Enum.TryParse(s, true, out QuerySortBy querySortBy);
         Enum.TryParse(r, true, out QueryRange queryRange);

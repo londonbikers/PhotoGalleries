@@ -94,6 +94,8 @@ namespace LB.PhotoGalleries.Worker
 
                     if (messages.Value.Length > 0)
                     {
+                        await LoadTagRenamesAsync();
+
                         // this is the fastest method of processing messages I have found so far. It's wrong I know to use async and block, but numbers don't lie.
                         Parallel.ForEach(messages.Value, message =>
                         {
@@ -304,6 +306,30 @@ namespace LB.PhotoGalleries.Worker
 
             stopwatch.Stop();
             _log.Information($"LB.PhotoGalleries.Worker.Program.ProcessImageProcessingMessageAsync() - Processed {image.Id} in {stopwatch.ElapsedMilliseconds}ms");
+        }
+
+        /// <summary>
+        /// Has tags that were renamed on the admin pages come out as their new names. Read for each batch of messages, so
+        /// photos uploaded just after a rename get it right.
+        /// </summary>
+        private static async Task LoadTagRenamesAsync()
+        {
+            try
+            {
+                var query = new QueryDefinition("SELECT * FROM c WHERE c.Action = 'Rename' ORDER BY c.Requested");
+                var options = new QueryRequestOptions { PartitionKey = new PartitionKey(TagChange.ChangesPartitionKey) };
+                using var iterator = _database.GetContainer(Constants.TagChangesContainerName).GetItemQueryIterator<TagChange>(query, requestOptions: options);
+                var renames = new List<TagChange>();
+                while (iterator.HasMoreResults)
+                    renames.AddRange(await iterator.ReadNextAsync());
+
+                PhotoTags.SetRenames(renames);
+            }
+            catch (CosmosException e)
+            {
+                // the site creates the container when it starts, so it may not be there yet. carry on with the names we have
+                _log.Warning(e, "LB.PhotoGalleries.Worker.Program.LoadTagRenamesAsync() - Couldn't read the tag renames");
+            }
         }
 
         /// <summary>
