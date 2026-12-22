@@ -101,6 +101,42 @@ public class TagMigrationTests
         }
     }
 
+    [Theory]
+    [InlineData("""{ "id": "1", "GalleryId": "g" }""", "marc marquez|honda", true)]                          // no Tags at all
+    [InlineData("""{ "id": "1", "GalleryId": "g", "Tags": [] }""", "marc marquez|honda", true)]
+    [InlineData("""{ "id": "1", "GalleryId": "g", "Tags": ["2011", "honda"] }""", "2011|honda|marc marquez", true)] // drops nothing
+    [InlineData("""{ "id": "1", "GalleryId": "g", "Tags": ["marc marquez", "honda"] }""", "marc marquez|honda", false)]
+    [InlineData("""{ "id": "2", "GalleryId": "g", "Tags": ["jonny rea"] }""", "jonathan rea", true)]          // no suggestions, old name
+    [InlineData("""{ "id": "2", "GalleryId": "g", "Tags": ["honda"] }""", "honda", false)]
+    [InlineData("""{ "id": "2", "GalleryId": "g" }""", "", false)]
+    [InlineData("""{ "id": "2", "GalleryId": "g", "Tags": [], "TagsCsv": null }""", "", false)]
+    [InlineData("""{ "id": "1", "GalleryId": "g", "TagsCsv": "" }""", "marc marquez|honda", true)]
+    public void PlanSuggestions_AddsMissingTagsAndReplacesOldNames(string document, string expected, bool needsWrite)
+    {
+        var suggestions = new TagSuggestions(new Dictionary<string, List<string>> { ["1"] = ["marc marquez", "honda"] });
+        var plan = PhotoRow.From(JObject.Parse(document)).Plan(suggestions);
+
+        Assert.Equal(expected, string.Join('|', plan.After));
+        Assert.Equal(needsWrite, plan.NeedsWrite);
+    }
+
+    [Fact]
+    public void LoadSuggestions_ReadsPhotosFileAndRejectsOthers()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "id,gallery id,title,tags now,suggested\n1,g,\"Honda, \"\"fast\"\"\",,honda|bsb\n");
+            Assert.Equal(["honda", "bsb"], TagSuggestions.Load(path).AddTo("1", []));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        Assert.Throws<InvalidDataException>(() => TagSuggestions.Load(MappingCsvPath));
+    }
+
     [Fact]
     public void ParseCsv_HandlesQuotedFields()
     {
@@ -114,6 +150,8 @@ public class TagMigrationTests
     [InlineData("test undo")]
     [InlineData("live dry-run")]
     [InlineData("test dry-run --limt 5")]
+    [InlineData("prod apply --suggestions x")]
+    [InlineData("test apply --suggestions x --mapping y")]
     public void Options_RejectsUnsafeOrInvalidArguments(string args)
     {
         Assert.Throws<ArgumentException>(() => Options.Parse(args.Split(' ')));

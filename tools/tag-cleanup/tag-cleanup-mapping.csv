@@ -1528,7 +1528,7 @@ john reynolds,6,keep,john reynolds,
 jones dorling racing,6,keep,jones dorling racing,
 josh owens,6,keep,josh owens,
 joshua caygill,6,rename,josh caygill,D2-misspellings
-karl mugeridge,6,keep,karl mugeridge,
+karl mugeridge,6,rename,karl muggeridge,D2-misspellings
 kawasaki team green,6,keep,kawasaki team green,
 kids,6,keep,kids,
 krp/racing steps foundations,6,keep,krp/racing steps foundations,
@@ -4221,7 +4221,7 @@ jon 'boy' vincent,1,keep,jon 'boy' vincent,
 jonathan harrison,1,keep,jonathan harrison,
 jonathon howarth,1,keep,jonathon howarth,
 jonathon howarth racing,1,keep,jonathon howarth racing,
-jonny rea,1,keep,jonny rea,
+jonny rea,1,rename,jonathan rea,D2-misspellings
 jonothan rea,1,rename,jonathan rea,D2-misspellings
 jordan racing,1,keep,jordan racing,
 jorge lorenzo,1,keep,jorge lorenzo,
@@ -4564,13 +4564,13 @@ neil spalding,1,keep,neil spalding,
 neill,1,keep,neill,
 nelson,1,keep,nelson,
 nerves,1,keep,nerves,
-nial mackenzie,1,keep,nial mackenzie,
+nial mackenzie,1,rename,niall mackenzie,D2-misspellings
 niccolo canepa,1,keep,niccolo canepa,
 nicholas dukes,1,keep,nicholas dukes,
 nick anderson,1,keep,nick anderson,
 nick clark,1,keep,nick clark,
 nick crow,1,keep,nick crow,
-nick saunders,1,keep,nick saunders,
+nick saunders,1,rename,nick sanders,D2-misspellings
 nigel percy,1,keep,nigel percy,
 ninjafest,1,keep,ninjafest,
 nissan girls,1,keep,nissan girls,
@@ -5394,3 +5394,4 @@ yzf-r1,1,rename,yzf r1,D1-format-variants
 yzfr1,1,rename,yzf r1,D1-format-variants
 zack,1,keep,zack,
 zx-9r,1,keep,zx-9r,
+johnny rea,0,rename,jonathan rea,D2-misspellings

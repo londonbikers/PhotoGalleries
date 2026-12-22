@@ -116,6 +116,8 @@ MISSPELLINGS = {
     "chincane": "chicane", "andrew harbon": "andrew harbron",
     "jesse traylor": "jesse trayler", "jess trayler": "jesse trayler", "jess traylor": "jesse trayler",
     "jamie whitham": "james whitham", "james witham": "james whitham", "fuchs-silkolene": "fuchs silkolene", "wheelys": "wheelies", "wheely": "wheelies",
+    "jonny rea": "jonathan rea", "johnny rea": "jonathan rea", "karl mugeridge": "karl muggeridge",
+    "nick saunders": "nick sanders", "nial mackenzie": "niall mackenzie",
 }
 
 # Unsure which spelling is right: left alone and listed for the owner to check.
@@ -269,6 +271,8 @@ def build(freq):
 def main():
     images = json.load(open(sys.argv[1]))
     freq = collections.Counter(t for i in images for t in tags_of(i))
+    for t in MISSPELLINGS:      # known misspellings are corrected even if no photo had them in this export
+        freq.setdefault(t, 0)
     mapping = build(freq)
 
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tag-cleanup-mapping.csv"), "w", newline="") as fh:

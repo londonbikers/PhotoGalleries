@@ -7,6 +7,7 @@ using System.Text.Json;
 
 // Applies the tag clean-up mapping to every tagged image, storing the result in the Tags list and removing the old
 // TagsCsv string. See tools/tag-cleanup/README.md for how and when to run it.
+// With --suggestions it adds the tags found in photo titles instead. See tools/tag-suggest/README.md.
 
 Options options;
 try
@@ -30,6 +31,20 @@ Console.CancelKeyPress += (_, e) =>
     Console.WriteLine("Stopping after the current photo...");
 };
 
+// read the files before anything else, so a bad path or file stops here
+Func<PhotoRow, (List<string> After, bool NeedsWrite)>? plan = null;
+if (options.Mode != Mode.Undo && options.SuggestionsPath != null)
+{
+    var suggestions = TagSuggestions.Load(options.SuggestionsPath);
+    Console.WriteLine($"Suggestions for {suggestions.Count} photos: {options.SuggestionsPath}");
+    plan = row => row.Plan(suggestions);
+}
+else if (options.Mode != Mode.Undo)
+{
+    var mapping = TagMapping.Load(options.MappingPath);
+    plan = row => row.Plan(mapping);
+}
+
 var key = AzureKeys.Get(readOnly: options.Mode == Mode.DryRun);
 using var client = new CosmosClient(AzureKeys.Endpoint, key, new CosmosClientOptions
 {
@@ -44,9 +59,9 @@ await using var log = new StreamWriter(options.OutputLogPath, append: false) { A
 Console.WriteLine($"{options.Mode} on {options.Environment} ({options.DatabaseName}). Log: {options.OutputLogPath}");
 
 var limiter = new RateLimiter(options.MaxRequestUnitsPerSecond);
-var stats = options.Mode == Mode.Undo
+var stats = plan == null
     ? await Migrator.UndoAsync(container, options, log, limiter, cancellation.Token)
-    : await Migrator.MigrateAsync(container, TagMapping.Load(options.MappingPath), options, log, limiter, cancellation.Token);
+    : await Migrator.MigrateAsync(container, plan, options, log, limiter, cancellation.Token);
 
 stats.Print(options, limiter);
 return stats.Errors > 0 ? 1 : 0;
@@ -66,6 +81,8 @@ namespace LB.PhotoGalleries.TagMigration
 
             Options:
               --mapping <path> the mapping CSV (default: tools/tag-cleanup/tag-cleanup-mapping.csv)
+              --suggestions <path>
+                               add tags found in photo titles, from this file, instead of applying the mapping
               --max-ru <n>     request units per second to stay under (default: 100; prod has 500 shared with the site)
               --limit <n>      stop after this many images that need changing, to try it out on a few
               --log <path>     undo: the apply log to undo
@@ -76,6 +93,7 @@ namespace LB.PhotoGalleries.TagMigration
         public string DatabaseName { get; private init; } = "";
         public Mode Mode { get; private init; }
         public string MappingPath { get; private init; } = "";
+        public string? SuggestionsPath { get; private init; }
         public double MaxRequestUnitsPerSecond { get; private init; } = 100;
         public int? Limit { get; private init; }
         public string? UndoLogPath { get; private init; }
@@ -109,7 +127,7 @@ namespace LB.PhotoGalleries.TagMigration
                 named[args[i][2..]] = args[i + 1];
             }
 
-            foreach (var name in named.Keys.Where(n => n is not ("mapping" or "max-ru" or "limit" or "log" or "confirm")))
+            foreach (var name in named.Keys.Where(n => n is not ("mapping" or "suggestions" or "max-ru" or "limit" or "log" or "confirm")))
                 throw new ArgumentException($"Unknown option '--{name}'.");
 
             if (mode != Mode.DryRun && args[0] == "prod" && named.GetValueOrDefault("confirm") != "prod")
@@ -118,7 +136,11 @@ namespace LB.PhotoGalleries.TagMigration
             if (mode == Mode.Undo && !named.ContainsKey("log"))
                 throw new ArgumentException("undo needs --log with the apply log to undo.");
 
+            if (named.ContainsKey("mapping") && named.ContainsKey("suggestions"))
+                throw new ArgumentException("Give --mapping or --suggestions, not both.");
+
             var root = RepositoryRoot();
+            var job = named.ContainsKey("suggestions") ? "tag-suggestions" : "tag-migration";
             var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
             return new Options
             {
@@ -126,10 +148,11 @@ namespace LB.PhotoGalleries.TagMigration
                 DatabaseName = databaseName,
                 Mode = mode,
                 MappingPath = named.GetValueOrDefault("mapping") ?? Path.Combine(root, "tools", "tag-cleanup", "tag-cleanup-mapping.csv"),
+                SuggestionsPath = named.GetValueOrDefault("suggestions"),
                 MaxRequestUnitsPerSecond = named.TryGetValue("max-ru", out var ru) ? double.Parse(ru) : 100,
                 Limit = named.TryGetValue("limit", out var limit) ? int.Parse(limit) : null,
                 UndoLogPath = named.GetValueOrDefault("log"),
-                OutputLogPath = Path.Combine(root, "tools", "tag-cleanup", "logs", $"tag-migration-{args[0]}-{args[1]}-{stamp}.jsonl")
+                OutputLogPath = Path.Combine(root, "tools", "tag-cleanup", "logs", $"{job}-{args[0]}-{args[1]}-{stamp}.jsonl")
             };
         }
 
@@ -227,7 +250,7 @@ namespace LB.PhotoGalleries.TagMigration
                 Console.WriteLine($"Restored {Restored}. Skipped {ChangedSince} whose tags have changed since, {Deleted} deleted. Errors: {Errors}.");
             else
             {
-                Console.WriteLine($"Images with tags scanned: {Scanned}. Unchanged: {Unchanged}. Needing change: {NeedingChange}.");
+                Console.WriteLine($"Images scanned: {Scanned}. Unchanged: {Unchanged}. Needing change: {NeedingChange}.");
                 Console.WriteLine($"Distinct tags: {TagsBefore.Count} before, {TagsAfter.Count} after.");
                 if (options.Mode == Mode.Apply)
                 {
@@ -247,13 +270,17 @@ namespace LB.PhotoGalleries.TagMigration
         private const string Query = "SELECT i.id, i.GalleryId, i.Tags, i.TagsCsv, i._etag FROM i " +
                                      "WHERE (IS_STRING(i.TagsCsv) AND LENGTH(i.TagsCsv) > 0) OR (IS_ARRAY(i.Tags) AND ARRAY_LENGTH(i.Tags) > 0)";
 
+        // suggestions are also for photos without tags
+        private const string QueryAll = "SELECT i.id, i.GalleryId, i.Tags, i.TagsCsv, i._etag FROM i";
+
         private const int MaxAttempts = 3;
 
-        public static async Task<Stats> MigrateAsync(Container container, TagMapping mapping, Options options, StreamWriter log,
+        public static async Task<Stats> MigrateAsync(Container container, Func<PhotoRow, (List<string> After, bool NeedsWrite)> plan, Options options, StreamWriter log,
             RateLimiter limiter, CancellationToken cancellationToken)
         {
             var stats = new Stats();
-            var iterator = container.GetItemQueryIterator<JObject>(new QueryDefinition(Query), requestOptions: new QueryRequestOptions { MaxItemCount = 200 });
+            var iterator = container.GetItemQueryIterator<JObject>(new QueryDefinition(options.SuggestionsPath != null ? QueryAll : Query),
+                requestOptions: new QueryRequestOptions { MaxItemCount = 200 });
 
             while (iterator.HasMoreResults && !cancellationToken.IsCancellationRequested)
             {
@@ -266,7 +293,7 @@ namespace LB.PhotoGalleries.TagMigration
                         return stats;
 
                     var row = PhotoRow.From(document);
-                    var (after, needsWrite) = row.Plan(mapping);
+                    var (after, needsWrite) = plan(row);
                     stats.Scanned++;
                     stats.TagsBefore.UnionWith(row.CurrentTags);
                     stats.TagsAfter.UnionWith(after);
@@ -280,7 +307,7 @@ namespace LB.PhotoGalleries.TagMigration
                     stats.NeedingChange++;
                     var entry = options.Mode == Mode.DryRun
                         ? new LogEntry(row.Id, row.GalleryId, "would-write", row.Tags, row.HasTagsCsv, row.TagsCsv, after, 0)
-                        : await WriteAsync(container, mapping, row, stats, limiter, cancellationToken);
+                        : await WriteAsync(container, plan, row, stats, limiter, cancellationToken);
 
                     await log.WriteLineAsync(JsonSerializer.Serialize(entry));
                     if (stats.NeedingChange % 500 == 0)
@@ -291,13 +318,13 @@ namespace LB.PhotoGalleries.TagMigration
             return stats;
         }
 
-        private static async Task<LogEntry> WriteAsync(Container container, TagMapping mapping, PhotoRow row, Stats stats,
+        private static async Task<LogEntry> WriteAsync(Container container, Func<PhotoRow, (List<string> After, bool NeedsWrite)> plan, PhotoRow row, Stats stats,
             RateLimiter limiter, CancellationToken cancellationToken)
         {
             double charge = 0;
             for (var attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                var (after, needsWrite) = row.Plan(mapping);
+                var (after, needsWrite) = plan(row);
                 if (!needsWrite)
                     return new LogEntry(row.Id, row.GalleryId, "unchanged-on-reread", row.Tags, row.HasTagsCsv, row.TagsCsv, after, charge);
 
