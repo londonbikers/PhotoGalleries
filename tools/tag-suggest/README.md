@@ -5,7 +5,8 @@ Finds tags the site already uses inside photo titles, for photos that lack them.
 ```bash
 ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod --container Images \
     "SELECT i.id, i.GalleryId, i.Name, i.Tags FROM i" > /tmp/images.json
-~/.venvs/cosmos/bin/python tools/tag-suggest/suggest_tags.py /tmp/images.json
+~/.venvs/cosmos/bin/python tools/cosmos-query.py prod "SELECT g.id, g.Name FROM g" > /tmp/galleries.json
+~/.venvs/cosmos/bin/python tools/tag-suggest/suggest_tags.py /tmp/images.json /tmp/galleries.json
 ```
 
 - `tag-suggestions.csv`: **the file to review.** One row per phrase and the tag it suggests, with how many photos would gain it.
@@ -17,7 +18,10 @@ Finds tags the site already uses inside photo titles, for photos that lack them.
 2. Old names go through the alias table, so "British Superbikes" suggests `bsb`.
 3. A single word is only suggested if at least 40% of the tagged photos with it in their title have it as a tag (over at least 10 photos). That drops words like "front" and "guy". Race classes (`ALWAYS`) are the exception.
 4. A name may be one letter out ("Marq Marquez" suggests `marc marquez`), but only if the tag's spelling is the commoner one. The rest are printed as tags that may themselves be misspelled.
+   Short first names count as the same name ("Dave Paton" suggests `david paton`), if only one tag fits.
 5. Years, race numbers and round numbers are never suggested.
+6. When a title names someone before a numbered rider ("Jodi 7 Michael Laverty Samsung Honda"), the photo is of that person, so the rider isn't suggested. The team, event and circuit still are. `FIRST_NAMES` lists who this applies to; photos naming several riders keep them all.
+7. A photo with no circuit gets one from a corner in its title that only one place has ("Paddock Hill Bend" suggests `brands hatch`), or from its gallery's name. On prod, gallery names agreed with the photo's own circuit 30,071 times and disagreed 95 times.
 
 `agreement` is how many tagged photos with the phrase in their title already have the tag. A low figure on a name usually means the tag was forgotten, not that it's wrong.
 
@@ -34,8 +38,9 @@ Export the photos and run the script again just before applying. For Test or dev
 ```bash
 ~/.venvs/cosmos/bin/python tools/cosmos-query.py test --container Images \
     "SELECT i.id, i.GalleryId, i.Name, i.Tags FROM i" > /tmp/test-images.json
-~/.venvs/cosmos/bin/python tools/tag-suggest/suggest_tags.py /tmp/images.json \
-    --for /tmp/test-images.json --photos-out tools/tag-suggest/tag-suggestions-photos-test.csv
+~/.venvs/cosmos/bin/python tools/cosmos-query.py test "SELECT g.id, g.Name FROM g" > /tmp/test-galleries.json
+~/.venvs/cosmos/bin/python tools/tag-suggest/suggest_tags.py /tmp/images.json /tmp/galleries.json \
+    --for /tmp/test-images.json /tmp/test-galleries.json --photos-out tools/tag-suggest/tag-suggestions-photos-test.csv
 
 dotnet run --project LB.PhotoGalleries.TagMigration -- test dry-run --suggestions tools/tag-suggest/tag-suggestions-photos-test.csv
 dotnet run --project LB.PhotoGalleries.TagMigration -- test apply --max-ru 250 --suggestions tools/tag-suggest/tag-suggestions-photos-test.csv
