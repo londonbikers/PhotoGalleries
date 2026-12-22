@@ -1,0 +1,100 @@
+@using LB.PhotoGalleries.Areas.Admin.Controllers
+@using LB.PhotoGalleries.Shared
+@using LB.PhotoGalleries.Models.Enums
+@model PagedResultSet<TagCount>
+@{
+    ViewData["Title"] = "Tags Admin";
+    var stats = (TagStats)ViewData["stats"];
+    var searchString = (string)ViewData["searchString"];
+    const int maxPagesToDisplayInNav = 6;
+    var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
+}
+
+@functions {
+    TagSortBy CurrentSortBy => (TagSortBy)ViewData["sortBy"];
+    bool CurrentDescending => (bool)ViewData["descending"];
+    bool Once => (bool)ViewData["once"];
+    int PageSize => (int)ViewData["pageSize"];
+
+    // builds a url for the tags list, leaving out any parameters that are at their default value
+    string ListUrl(TagSortBy sortBy, bool descending, int page)
+    {
+        return Url.Action("Index", new
+        {
+            q = (string)ViewData["searchString"],
+            once = Once ? "true" : null,
+            s = sortBy == TagSortBy.Photos ? null : sortBy.ToString().ToLower(),
+            d = descending == TagsController.DefaultsToDescending(sortBy) ? null : descending ? "desc" : "asc",
+            p = page > 1 ? page : (int?)null,
+            n = PageSize == Helpers.DefaultAdminPageSize ? (int?)null : PageSize
+        });
+    }
+
+    // clicking the column already sorted on flips its direction, any other column starts with its default direction
+    string SortUrl(TagSortBy column) => ListUrl(column, column == CurrentSortBy ? !CurrentDescending : TagsController.DefaultsToDescending(column), 1);
+
+    string SortIndicator(TagSortBy column) => column != CurrentSortBy ? null : CurrentDescending ? " ▼" : " ▲";
+
+    string PageUrl(int page) => ListUrl(CurrentSortBy, CurrentDescending, page);
+}
+
+<h1>Tags</h1>
+
+<partial name="_Stats" model="(stats, false)" />
+
+<form asp-action="Index" method="get">
+    @* keep the sort when filtering or changing the page size *@
+    @if (CurrentSortBy != TagSortBy.Photos)
+    {
+        <input type="hidden" name="s" value="@CurrentSortBy.ToString().ToLower()" />
+    }
+    @if (CurrentDescending != TagsController.DefaultsToDescending(CurrentSortBy))
+    {
+        <input type="hidden" name="d" value="@(CurrentDescending ? "desc" : "asc")" />
+    }
+    <div class="form-row align-items-center">
+        <div class="col-auto">
+            <label class="sr-only" for="q">Tag:</label>
+            <input type="text" name="q" id="q" value="@searchString" class="form-control mb-2" placeholder="Search for a tag...">
+        </div>
+        <div class="col-auto">
+            <label class="sr-only" for="once">Show:</label>
+            <select name="once" id="once" class="custom-select mb-2" data-autosubmit>
+                <option value="false" selected="@(!Once)">All tags</option>
+                <option value="true" selected="@Once">On only one photo</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <input type="submit" value="Filter" class="btn btn-primary mb-2" />
+        </div>
+        @if (searchString.HasValue() || Once)
+        {
+            <div class="col-auto">
+                <a href="@Url.Action("Index", new { n = PageSize == Helpers.DefaultAdminPageSize ? (int?)null : PageSize })" class="btn btn-outline-secondary mb-2">Clear</a>
+            </div>
+        }
+        <partial name="_PageSizeSelect" model="PageSize" />
+    </div>
+</form>
+
+<p class="text-muted">@Model.TotalResults.ToString("N0") @(Model.TotalResults == 1 ? "tag" : "tags")</p>
+
+<table class="table">
+    <thead class="thead-dark">
+        <tr>
+            <th scope="col"><a href="@SortUrl(TagSortBy.Name)" class="text-white">Tag@(SortIndicator(TagSortBy.Name))</a></th>
+            <th scope="col"><a href="@SortUrl(TagSortBy.Photos)" class="text-white">Photos@(SortIndicator(TagSortBy.Photos))</a></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Results)
+        {
+            <tr>
+                <td><a asp-area="" asp-controller="Tags" asp-action="Details" asp-route-tag="@item.Tag">@item.Tag</a></td>
+                <td>@item.Photos.ToString("N0")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<partial name="_Pages" model="(Model.CurrentPage, Model.TotalPages, pageNumbers, (Func<int, string>)PageUrl)" />

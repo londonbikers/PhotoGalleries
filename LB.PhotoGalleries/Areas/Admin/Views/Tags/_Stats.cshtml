@@ -1,0 +1,25 @@
+@using LB.PhotoGalleries.Areas.Admin
+@model (TagStats Stats, bool Untagged)
+@* the figures at the top of the tags pages, each linking to its list, and when they were counted *@
+@{
+    var stats = Model.Stats;
+    var untaggedShare = stats.TotalPhotos == 0 ? 0 : (double)stats.UntaggedPhotos / stats.TotalPhotos;
+}
+<div class="admin-stats mb-2">
+    <a class="admin-stat" asp-action="Index">
+        <div class="admin-stat-value">@stats.Tags.Count.ToString("N0")</div>
+        <div class="admin-stat-label">tags in use</div>
+    </a>
+    <a class="admin-stat" asp-action="Index" asp-route-once="true">
+        <div class="admin-stat-value">@stats.TagsUsedOnce.ToString("N0")</div>
+        <div class="admin-stat-label">tags on only one photo</div>
+    </a>
+    <a class="admin-stat" asp-action="Untagged">
+        <div class="admin-stat-value">@stats.UntaggedPhotos.ToString("N0")</div>
+        <div class="admin-stat-label">photos without tags (@untaggedShare.ToString("P0") of @stats.TotalPhotos.ToString("N0"))</div>
+    </a>
+</div>
+<form asp-action="Recount" asp-route-untagged="@(Model.Untagged ? "true" : null)" method="post" class="text-muted mb-4">
+    <small>Counted @AdminLookups.GetTimeAgo(stats.Counted).ToLowerInvariant().</small>
+    <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Count again</button>
+</form>

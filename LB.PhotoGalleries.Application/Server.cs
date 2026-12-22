@@ -36,6 +36,7 @@ public class Server
     public CommentServer Comments { get; private set; }
     public HomepageServer Homepage { get; private set; }
     public FavouriteServer Favourites { get; private set; }
+    public TagServer Tags { get; private set; }
 
     /// <summary>
     /// Provides access to application configuration data, i.e. connection strings.
@@ -61,7 +62,8 @@ public class Server
             Users = new UserServer(),
             Comments = new CommentServer(),
             Homepage = new HomepageServer(),
-            Favourites = new FavouriteServer()
+            Favourites = new FavouriteServer(),
+            Tags = new TagServer()
         };
 
         Log.Information("Server constructed");
@@ -309,4 +311,4 @@ public class Server
             : $"Server.InitialiseQueuesAsync: {NotificationProcessingQueueClient.Name} already exists.");
     }
     #endregion
-}
+}

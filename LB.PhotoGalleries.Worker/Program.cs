@@ -281,7 +281,12 @@ namespace LB.PhotoGalleries.Worker
                 ProcessImageAsync(image, imageBytes, spec).GetAwaiter().GetResult();
             });
 
+            // new uploads haven't been processed before. replaced images and ones having their files regenerated have been
+            var isNewImage = !image.Metadata.DateLastProcessed.HasValue;
             await MetadataUtils.ParseAndAssignImageMetadataAsync(image, imageBytes, message.OverwriteImageProperties, _log);
+            if (isNewImage)
+                await AddGalleryTagsAsync(image);
+
             await UpdateImageAsync(image);
 
             // pre-cache the image so it renders instantly for visitors
@@ -299,6 +304,26 @@ namespace LB.PhotoGalleries.Worker
 
             stopwatch.Stop();
             _log.Information($"LB.PhotoGalleries.Worker.Program.ProcessImageProcessingMessageAsync() - Processed {image.Id} in {stopwatch.ElapsedMilliseconds}ms");
+        }
+
+        /// <summary>
+        /// Tags a new photo with the circuit its gallery is named after, if its own keywords didn't include one.
+        /// Only for new photos, so a tag someone has removed doesn't come back.
+        /// </summary>
+        private static async Task AddGalleryTagsAsync(Image image)
+        {
+            try
+            {
+                var gallery = await GetGalleryAsync(image.GalleryCategoryId, image.GalleryId);
+                var circuit = GalleryTags.GetMissingCircuit(gallery.Name, image.Tags);
+                if (circuit != null)
+                    PhotoTags.Add(image.Tags, circuit);
+            }
+            catch (CosmosException e)
+            {
+                // a missing tag isn't worth failing the upload for
+                _log.Warning(e, $"LB.PhotoGalleries.Worker.Program.AddGalleryTagsAsync() - Couldn't read gallery {image.GalleryId} to tag image {image.Id}");
+            }
         }
 
         private static async Task ProcessImageAsync(Image image, byte[] imageBytes, FileSpec fileSpec)
