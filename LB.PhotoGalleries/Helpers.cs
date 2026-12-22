@@ -341,6 +341,12 @@ public class Helpers
         return requestedPageSize.HasValue && AdminPageSizes.Contains(requestedPageSize.Value) ? requestedPageSize.Value : DefaultAdminPageSize;
     }
 
+    /// <summary>
+    /// Decodes the slashes in a value taken from a url's path, e.g. "alan duffus m%2Fcs". ASP.NET decodes everything else but
+    /// leaves these, as they could be mistaken for the ones that separate the parts of the path.
+    /// </summary>
+    public static string DecodeSlashes(string value) => value?.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
+
     #region private methods
     /// <summary>
     /// Breaks text up into paragraphs.

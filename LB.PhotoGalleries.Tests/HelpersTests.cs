@@ -5,6 +5,16 @@ namespace LB.PhotoGalleries.Tests;
 
 public class HelpersTests
 {
+    [Theory]
+    [InlineData("alan duffus m%2Fcs", "alan duffus m/cs")]
+    [InlineData("alan duffus m%2fcs", "alan duffus m/cs")]
+    [InlineData("bsb", "bsb")]
+    [InlineData(null, null)]
+    public void DecodeSlashes_OnlyChangesSlashes(string? value, string? expected)
+    {
+        Assert.Equal(expected, Helpers.DecodeSlashes(value));
+    }
+
     [Fact]
     public void ToScriptJson_EscapesCharactersThatCouldEndTheScriptBlock()
     {

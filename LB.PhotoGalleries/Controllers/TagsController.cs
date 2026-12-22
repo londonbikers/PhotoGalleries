@@ -12,6 +12,8 @@ public class TagsController : Controller
     // GET: /t/motogp?p=1&s=datecreated&r=forever
     public async Task<ActionResult> Details(string tag, int p = 1, string s = "", string r = "")
     {
+        tag = Helpers.DecodeSlashes(tag);
+
         // an old tag name, e.g. "british superbikes", moves permanently to the tag it became, e.g. "bsb". when a tag was
         // split, it moves to the first of its new tags. a team name that became itself plus its make stays put.
         var normalised = PhotoTags.Normalise(tag);
