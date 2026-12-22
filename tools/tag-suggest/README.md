@@ -1,6 +1,6 @@
 # Tag suggestions from photo titles
 
-Finds tags the site already uses inside photo titles, for photos that lack them. It only writes files for review; it doesn't change any data.
+Finds tags inside photo titles, for photos that lack them: tags the site already uses, and the people in `new-people.csv`. It only writes files for review; it doesn't change any data.
 
 ```bash
 ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod --container Images \
@@ -9,6 +9,7 @@ Finds tags the site already uses inside photo titles, for photos that lack them.
 ~/.venvs/cosmos/bin/python tools/tag-suggest/suggest_tags.py /tmp/images.json /tmp/galleries.json
 ```
 
+- `new-people.csv`: people named in at least three titles who weren't tags, approved as new tags on 2026-12-22. Edit it to add someone.
 - `tag-suggestions.csv`: **the file to review.** One row per phrase and the tag it suggests, with how many photos would gain it.
 - `tag-suggestions-photos.csv`: what each photo would gain, which is what gets applied. Not committed: it's large, and the script rebuilds it.
 
@@ -16,7 +17,7 @@ Finds tags the site already uses inside photo titles, for photos that lack them.
 
 1. The longest phrase wins: "hm plant honda" is matched as the team. A team also gets its make (`honda`), as in the tag clean-up.
 2. Old names go through the alias table, so "British Superbikes" suggests `bsb`.
-3. A single word is only suggested if at least 40% of the tagged photos with it in their title have it as a tag (over at least 10 photos). That drops words like "front" and "guy". Race classes (`ALWAYS`) are the exception.
+3. A single word is only suggested if at least 40% of the tagged photos with it in their title have it as a tag (over at least 10 photos). That drops words like "front" and "guy". Race classes (`ALWAYS`) are the exception. First names alone are never suggested.
 4. A name may be one letter out ("Marq Marquez" suggests `marc marquez`), but only if the tag's spelling is the commoner one. The rest are printed as tags that may themselves be misspelled.
    Short first names count as the same name ("Dave Paton" suggests `david paton`), if only one tag fits.
 5. Years, race numbers and round numbers are never suggested.
