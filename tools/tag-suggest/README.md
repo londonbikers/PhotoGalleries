@@ -50,3 +50,10 @@ dotnet run --project LB.PhotoGalleries.TagMigration -- prod apply --max-ru 250 -
 ```
 
 Don't apply the same file again weeks later: it would put back any suggested tag someone has since removed.
+
+## Tags renamed on the site
+
+Administrators can rename, merge and delete tags at `/admin/tags`. Those renames are kept in the `TagChanges` container,
+not in `TagAliases.json`, and this script doesn't read them. Before running it again, check the suggestions don't bring back
+a name that has since been changed. `TagChanges` also has the tags each photo had before a change, in documents whose
+`PartitionKey` is the id of the change.

@@ -195,6 +195,7 @@ public class Startup
         }
 
         services.AddHostedService<NotificationService>();
+        services.AddHostedService<TagChangeService>();
         services.AddApplicationInsightsTelemetry();
     }
 

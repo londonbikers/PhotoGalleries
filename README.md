@@ -141,7 +141,7 @@ Both build a linux-x64 publish and rsync it over SSH as `lbp_deploy`, leaving th
 | `/admin/categories` | Manage categories |
 | `/admin/galleries` | Manage galleries |
 | `/admin/galleries/{id}` | Edit gallery |
-| `/admin/tags` | Tags in use and how many photos have each |
+| `/admin/tags` | Tags in use and how many photos have each. Rename, merge and delete them |
 | `/admin/tags/untagged` | Galleries with photos that have no tags |
 
 ## Contributing

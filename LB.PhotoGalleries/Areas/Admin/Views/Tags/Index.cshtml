@@ -1,3 +1,4 @@
+@using LB.PhotoGalleries.Areas.Admin
 @using LB.PhotoGalleries.Areas.Admin.Controllers
 @using LB.PhotoGalleries.Shared
 @using LB.PhotoGalleries.Models.Enums
@@ -5,6 +6,9 @@
 @{
     ViewData["Title"] = "Tags Admin";
     var stats = (TagStats)ViewData["stats"];
+    var changes = (List<TagChange>)ViewData["changes"];
+    // where renaming or deleting a tag comes back to
+    var returnUrl = PageUrl(Model.CurrentPage);
     var searchString = (string)ViewData["searchString"];
     const int maxPagesToDisplayInNav = 6;
     var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
@@ -41,6 +45,44 @@
 <h1>Tags</h1>
 
 <partial name="_Stats" model="(stats, false)" />
+
+@if (changes.Count > 0)
+{
+    <h2 class="h5">Latest changes</h2>
+    <ul class="list-unstyled mb-4">
+        @foreach (var change in changes)
+        {
+            <li>
+                @if (change.Action == TagChangeAction.Delete)
+                {
+                    <text>Delete <strong>@change.From</strong></text>
+                }
+                else
+                {
+                    <text><strong>@change.From</strong> to <strong>@string.Join(", ", change.To)</strong></text>
+                }
+                <span class="@(change.Status == TagChangeStatus.Failed ? "text-danger" : "text-muted")">
+                    &middot;
+                    @switch (change.Status)
+                    {
+                        case TagChangeStatus.Waiting:
+                            <text>waiting to start</text>
+                            break;
+                        case TagChangeStatus.Running:
+                            <text>@change.ChangedPhotos.ToString("N0") of @((change.TotalPhotos ?? 0).ToString("N0")) photos so far. <a href="@returnUrl">Refresh</a></text>
+                            break;
+                        case TagChangeStatus.Done:
+                            <text>@change.ChangedPhotos.ToString("N0") @(change.ChangedPhotos == 1 ? "photo" : "photos"), @AdminLookups.GetTimeAgo(change.Finished ?? change.Requested).ToLowerInvariant()</text>
+                            break;
+                        case TagChangeStatus.Failed:
+                            <text>stopped after @change.ChangedPhotos.ToString("N0") of @((change.TotalPhotos ?? 0).ToString("N0")) photos. Please try it again.</text>
+                            break;
+                    }
+                </span>
+            </li>
+        }
+    </ul>
+}
 
 <form asp-action="Index" method="get">
     @* keep the sort when filtering or changing the page size *@
@@ -84,6 +126,7 @@
         <tr>
             <th scope="col"><a href="@SortUrl(TagSortBy.Name)" class="text-white">Tag@(SortIndicator(TagSortBy.Name))</a></th>
             <th scope="col"><a href="@SortUrl(TagSortBy.Photos)" class="text-white">Photos@(SortIndicator(TagSortBy.Photos))</a></th>
+            <th scope="col"></th>
         </tr>
     </thead>
     <tbody>
@@ -92,6 +135,10 @@
             <tr>
                 <td><a asp-area="" asp-controller="Tags" asp-action="Details" asp-route-tag="@item.Tag">@item.Tag</a></td>
                 <td>@item.Photos.ToString("N0")</td>
+                <td class="text-right">
+                    <a asp-action="Rename" asp-route-tag="@item.Tag" asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-secondary" aria-label="Rename @item.Tag">Rename</a>
+                    <a asp-action="Delete" asp-route-tag="@item.Tag" asp-route-returnUrl="@returnUrl" class="btn btn-sm btn-outline-danger" aria-label="Delete @item.Tag">Delete</a>
+                </td>
             </tr>
         }
     </tbody>

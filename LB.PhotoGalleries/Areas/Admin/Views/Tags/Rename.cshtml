@@ -1,0 +1,58 @@
+@using LB.PhotoGalleries.Shared
+@model TagCount
+@{
+    ViewData["Title"] = $"Rename tag: {Model.Tag}";
+    var error = (string)ViewData["error"];
+    var newName = (string)ViewData["newName"];
+    var returnUrl = (string)ViewData["returnUrl"];
+    var stats = (TagStats)ViewData["stats"];
+    // set when the new name is already in use, which needs confirming
+    var merge = (string)ViewData["merge"];
+    var mergeCounts = (List<(string Tag, int Photos)>)ViewData["mergeCounts"];
+    var photos = $"{Model.Photos:N0} {(Model.Photos == 1 ? "photo" : "photos")}";
+}
+
+<nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
+    <ol class="admin-breadcrumb">
+        <li><a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index"))">Tags</a></li>
+        <li aria-current="page">Rename</li>
+    </ol>
+</nav>
+
+<h1>Rename "@Model.Tag"</h1>
+<p class="text-muted">On @photos. To merge it into another tag, enter that tag's name.</p>
+
+@if (error.HasValue())
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (merge != null)
+{
+    <div class="alert alert-warning" role="alert">
+        @foreach (var (tag, count) in mergeCounts)
+        {
+            <div><strong>@tag</strong> is already on @count.ToString("N0") @(count == 1 ? "photo" : "photos").</div>
+        }
+        Merging adds @(mergeCounts.Count == 1 ? "it" : "them") to the @photos tagged <strong>@Model.Tag</strong>, which stop having that tag. You can't separate them again from here.
+    </div>
+}
+
+<form asp-action="Rename" method="post">
+    <input type="hidden" name="tag" value="@Model.Tag" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <input type="hidden" name="confirmedMerge" value="@merge" />
+    <div class="form-group">
+        <label for="newName">New name</label>
+        <input type="text" name="newName" id="newName" value="@(newName ?? Model.Tag)" class="form-control" list="tags" autocomplete="off" required autofocus />
+        <small class="form-text text-muted">The old name's page will redirect to the new one, and new uploads with the old name will get the new one.</small>
+        <datalist id="tags">
+            @foreach (var item in stats.Tags)
+            {
+                <option value="@item.Tag"></option>
+            }
+        </datalist>
+    </div>
+    <input type="submit" value="@(merge != null ? "Merge" : "Rename")" class="btn btn-primary" />
+    <a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index"))" class="btn btn-outline-secondary">Cancel</a>
+</form>

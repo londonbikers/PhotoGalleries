@@ -37,6 +37,7 @@ public class Server
     public HomepageServer Homepage { get; private set; }
     public FavouriteServer Favourites { get; private set; }
     public TagServer Tags { get; private set; }
+    public TagChangeServer TagChanges { get; private set; }
 
     /// <summary>
     /// Provides access to application configuration data, i.e. connection strings.
@@ -63,7 +64,8 @@ public class Server
             Comments = new CommentServer(),
             Homepage = new HomepageServer(),
             Favourites = new FavouriteServer(),
-            Tags = new TagServer()
+            Tags = new TagServer(),
+            TagChanges = new TagChangeServer()
         };
 
         Log.Information("Server constructed");
@@ -82,6 +84,7 @@ public class Server
         await InitialiseDatabaseAsync();
         await InitialiseStorageAsync();
         await InitialiseQueuesAsync();
+        await TagChanges.LoadRenamesAsync();
     }
     #endregion
 
@@ -176,6 +179,10 @@ public class Server
         var createdFavouriteActivityContainerResponse = await Database.CreateContainerIfNotExistsAsync(Constants.FavouriteActivityContainerName, "/UserId");
         var createdFavouriteActivityContainer = createdFavouriteActivityContainerResponse.StatusCode == HttpStatusCode.Created;
         Log.Information("Server.InitialiseDatabaseAsync: Created favourite activity container? " + createdFavouriteActivityContainer);
+
+        var createdTagChangesContainerResponse = await Database.CreateContainerIfNotExistsAsync(Constants.TagChangesContainerName, "/PartitionKey");
+        var createdTagChangesContainer = createdTagChangesContainerResponse.StatusCode == HttpStatusCode.Created;
+        Log.Information("Server.InitialiseDatabaseAsync: Created tag changes container? " + createdTagChangesContainer);
     }
 
     /// <summary>
