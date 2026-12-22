@@ -115,7 +115,7 @@ MISSPELLINGS = {
     "tre wall": "tyre wall", "gr motosport": "gr motorsport", "elbown down": "elbow down",
     "chincane": "chicane", "andrew harbon": "andrew harbron",
     "jesse traylor": "jesse trayler", "jess trayler": "jesse trayler", "jess traylor": "jesse trayler",
-    "jamie whitham": "james whitham", "james witham": "james whitham", "fuchs-silkolene": "fuchs silkolene", "wheelys": "wheelies", "wheely": "wheelies",
+    "jamie whitham": "james whitham", "james witham": "james whitham", "jamie witham": "james whitham", "fuchs-silkolene": "fuchs silkolene", "wheelys": "wheelies", "wheely": "wheelies",
     "jonny rea": "jonathan rea", "johnny rea": "jonathan rea", "karl mugeridge": "karl muggeridge",
     "nick saunders": "nick sanders", "nial mackenzie": "niall mackenzie",
 }
