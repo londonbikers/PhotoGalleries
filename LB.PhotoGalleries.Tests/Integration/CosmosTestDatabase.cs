@@ -56,7 +56,7 @@ public static class CosmosTestDatabase
         QueryAsync<GalleryRow>("Galleries", "SELECT c.id, c.Name, c.Active, c.Created, c.CreatedByUserId, c.Comments FROM c");
 
     public static Task<List<ImageRow>> GetImagesAsync() =>
-        QueryAsync<ImageRow>("Images", "SELECT c.id, c.Name, c.Tags, c.TagsCsv, c.Created, c.Comments FROM c");
+        QueryAsync<ImageRow>("Images", "SELECT c.id, c.Name, c.Tags, c.Created, c.Comments FROM c");
 
     public static Task<List<UserRow>> GetUsersAsync() =>
         QueryAsync<UserRow>("Users", "SELECT c.id, c.Name, c.Email, c.Created FROM c");
@@ -108,12 +108,6 @@ public class ImageRow
     [JsonProperty("id")] public string Id { get; set; } = "";
     public string? Name { get; set; }
     public List<string>? Tags { get; set; }
-    public string? TagsCsv { get; set; }
-
-    /// <summary>
-    /// The image's tags, whether it has been through the tag migration (Tags) or not (TagsCsv).
-    /// </summary>
-    public IEnumerable<string> AllTags => (Tags ?? []).Concat((TagsCsv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
     public DateTime Created { get; set; }
     public List<CommentRow>? Comments { get; set; }
 }

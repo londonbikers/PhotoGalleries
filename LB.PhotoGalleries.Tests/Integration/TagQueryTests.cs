@@ -15,7 +15,7 @@ public class TagQueryTests
 
         // the most-used tag. only migrated images (with Tags) are found: until the tag migration has run on this database
         // that may be none, which still checks the query works.
-        var tag = images.SelectMany(i => i.AllTags.Select(PhotoTags.Normalise))
+        var tag = images.SelectMany(i => (i.Tags ?? []).Select(PhotoTags.Normalise))
             .Where(t => t != null)
             .GroupBy(t => t)
             .OrderByDescending(g => g.Count())

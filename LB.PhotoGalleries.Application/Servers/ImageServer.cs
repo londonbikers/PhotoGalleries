@@ -383,10 +383,8 @@ public class ImageServer
     /// <param name="parameterName">The query parameter holding the term, i.e. "@term0".</param>
     public static string TermClause(string parameterName)
     {
-        // TagsCsv is how tags were stored before the tag migration: search it too, until every image is migrated
         return $"CONTAINS(i.Name, {parameterName}, true) " +
-               $"OR EXISTS(SELECT VALUE t FROM t IN i.Tags WHERE CONTAINS(t, {parameterName}, true)) " +
-               $"OR CONTAINS(i.TagsCsv, {parameterName}, true)";
+               $"OR EXISTS(SELECT VALUE t FROM t IN i.Tags WHERE CONTAINS(t, {parameterName}, true))";
     }
 
     public async Task<PagedResultSet<Image>> SearchForImagesAsync(string term,

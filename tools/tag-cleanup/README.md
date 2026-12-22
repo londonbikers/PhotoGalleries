@@ -14,7 +14,7 @@ To regenerate both:
 
 ```bash
 ~/.venvs/cosmos/bin/python tools/cosmos-query.py prod --container Images \
-    "SELECT i.Name, i.Caption, i.TagsCsv, i.GalleryId FROM i" > /tmp/images.json
+    "SELECT i.Name, i.Caption, i.Tags, i.GalleryId FROM i" > /tmp/images.json
 ~/.venvs/cosmos/bin/python tools/tag-cleanup/tag_cleanup.py /tmp/images.json
 ```
 
@@ -97,4 +97,5 @@ So the site uses about 1% on average, but short bursts (several queries for one 
 2. **The migration job:** built (see above). Run it on Test first, then prod.
 
    Deploy the web app and the Worker before running it: older code drops the `Tags` list when it saves a photo. Until the job has run, tag pages don't list photos that haven't been migrated (accepted on 2026-12-21). Search covers both.
-3. **Afterwards:** remove the `TagsCsv` fallback from the model and the search query.
+3. **Run:** Test on 2026-12-21 (22,505 photos), prod and dev on 2026-12-22 (30,962 and 1,513 photos, no errors). No photo has `TagsCsv` any more.
+4. **Afterwards:** the `TagsCsv` fallback is gone from the model and the search query. An undo puts `TagsCsv` back, which this site no longer reads, so undoing also means deploying the code from before that change.
