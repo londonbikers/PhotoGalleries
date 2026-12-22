@@ -35,4 +35,14 @@ public record PhotoRow(string Id, string GalleryId, List<string>? Tags, bool Has
         var needsWrite = HasTagsCsv || Tags == null || !Tags.SequenceEqual(after);
         return (after, needsWrite);
     }
+
+    /// <summary>
+    /// Works out the photo's tags with the suggested ones added, and whether they change. Rerunning is safe.
+    /// Many photos without tags still have an empty TagsCsv property: it does no harm, so it isn't worth a write.
+    /// </summary>
+    public (List<string> After, bool NeedsWrite) Plan(TagSuggestions suggestions)
+    {
+        var after = suggestions.AddTo(Id, CurrentTags);
+        return (after, !string.IsNullOrWhiteSpace(TagsCsv) || !CurrentTags.SequenceEqual(after));
+    }
 }
