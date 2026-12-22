@@ -1,0 +1,73 @@
+@model PagedResultSet<UntaggedGallery>
+@{
+    ViewData["Title"] = "Photos without tags";
+    var stats = (TagStats)ViewData["stats"];
+    const int maxPagesToDisplayInNav = 6;
+    var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
+}
+
+@functions {
+    int PageSize => (int)ViewData["pageSize"];
+
+    string PageUrl(int page) => Url.Action("Untagged", new
+    {
+        p = page > 1 ? page : (int?)null,
+        n = PageSize == Helpers.DefaultAdminPageSize ? (int?)null : PageSize
+    });
+}
+
+<nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
+    <ol class="admin-breadcrumb">
+        <li><a asp-action="Index">Tags</a></li>
+        <li aria-current="page">Photos without tags</li>
+    </ol>
+</nav>
+
+<h1>Photos without tags</h1>
+
+<partial name="_Stats" model="(stats, true)" />
+
+@if (Model.TotalResults == 0)
+{
+    <p class="text-muted">Every photo has at least one tag.</p>
+}
+else
+{
+    <form asp-action="Untagged" method="get">
+        <div class="form-row align-items-center">
+            <div class="col-auto mb-2">@Model.TotalResults.ToString("N0") @(Model.TotalResults == 1 ? "gallery has" : "galleries have") photos without tags, the most first.</div>
+            <partial name="_PageSizeSelect" model="PageSize" />
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead class="thead-dark">
+                <tr>
+                    <th scope="col">Gallery</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Without tags</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Results)
+                {
+                    <tr>
+                        <td><a asp-action="UntaggedPhotos" asp-route-g="@item.GalleryId">@(item.Name ?? "Deleted gallery")</a></td>
+                        <td class="text-nowrap text-muted">@item.Created?.ToString("d MMM yyyy")</td>
+                        <td class="text-nowrap">@item.UntaggedPhotos.ToString("N0") of @item.TotalPhotos.ToString("N0")</td>
+                        <td class="text-right">
+                            @if (item.CategoryId != null)
+                            {
+                                <a asp-controller="Galleries" asp-action="Edit" asp-route-pk="@item.CategoryId" asp-route-id="@item.GalleryId" class="btn btn-sm btn-outline-secondary text-nowrap">Edit gallery</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pages" model="(Model.CurrentPage, Model.TotalPages, pageNumbers, (Func<int, string>)PageUrl)" />
+}

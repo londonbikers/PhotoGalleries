@@ -1,0 +1,83 @@
+@using LB.PhotoGalleries.Shared
+@using LB.PhotoGalleries.Areas.Admin
+@model PagedResultSet<Image>
+@{
+    var gallery = (Gallery)ViewData["gallery"];
+    var name = gallery?.Name ?? "Gallery";
+    ViewData["Title"] = $"Photos without tags: {name}";
+    const int maxPagesToDisplayInNav = 6;
+    var pageNumbers = Model.GetNavigationPageNumbers(Math.Min(Model.TotalPages, maxPagesToDisplayInNav));
+}
+
+@functions {
+    int PageSize => (int)ViewData["pageSize"];
+
+    string PageUrl(int page) => Url.Action("UntaggedPhotos", new
+    {
+        g = (string)ViewData["galleryId"],
+        p = page > 1 ? page : (int?)null,
+        n = PageSize == Helpers.DefaultAdminPageSize ? (int?)null : PageSize
+    });
+}
+
+<nav class="admin-breadcrumb-nav" aria-label="breadcrumb">
+    <ol class="admin-breadcrumb">
+        <li><a asp-action="Index">Tags</a></li>
+        <li><a asp-action="Untagged">Photos without tags</a></li>
+        <li aria-current="page">@name</li>
+    </ol>
+</nav>
+
+<h1>@name</h1>
+
+@if (Model.TotalResults == 0)
+{
+    <p class="text-muted">There are no photos without tags in this gallery.</p>
+}
+else
+{
+    <p class="text-muted">
+        @Model.TotalResults.ToString("N0") @(Model.TotalResults == 1 ? "photo" : "photos") without tags, oldest first.
+        @if (gallery != null)
+        {
+            <a asp-controller="Galleries" asp-action="Edit" asp-route-pk="@gallery.CategoryId" asp-route-id="@gallery.Id">Tag the whole gallery at once</a>
+        }
+    </p>
+
+    <form asp-action="UntaggedPhotos" method="get">
+        <input type="hidden" name="g" value="@ViewData["galleryId"]" />
+        <div class="form-row align-items-center">
+            <partial name="_PageSizeSelect" model="PageSize" />
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table admin-favourites">
+            <thead class="thead-dark">
+                <tr>
+                    <th scope="col">Photo</th>
+                    <th scope="col">Taken</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var image in Model.Results)
+                {
+                    var taken = image.Metadata?.TakenDate ?? image.Created;
+                    <tr>
+                        <td>
+                            <a asp-area="" asp-controller="Images" asp-action="Details" asp-route-galleryId="@image.GalleryId" asp-route-imageId="@image.Id" asp-route-name="@Helpers.EncodeParamForUrl(image.Name ?? string.Empty)" class="admin-photo">
+                                <img src="@AdminLookups.GetThumbnailUrl(image)" class="admin-thumb" alt="" />
+                                <span>@(image.Name.HasValue() ? image.Name : "Untitled photo")</span>
+                            </a>
+                        </td>
+                        <td class="text-nowrap text-muted">@taken.ToString("d MMM yyyy")</td>
+                        <td class="text-right"><a asp-controller="Images" asp-action="Edit" asp-route-categoryId="@image.GalleryCategoryId" asp-route-galleryId="@image.GalleryId" asp-route-imageId="@image.Id" class="btn btn-sm btn-outline-secondary">Edit</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pages" model="(Model.CurrentPage, Model.TotalPages, pageNumbers, (Func<int, string>)PageUrl)" />
+}
